@@ -5,8 +5,8 @@ const imagesToPdf: Messages<typeof en> = {
   seoTitle: "Images en PDF\u00a0: JPG, PNG, WebP en PDF | MantisPDF by Bradfo",
   seoDescription: "Transformez des images en PDF, une par page. Réordonnez, faites pivoter, choisissez un format. Gratuit, privé, sans envoi.",
   heading: "Images en PDF",
-  intro: "Placez des images JPG, PNG ou WebP sur des pages PDF. Les JPEG sont intégrés sans réencodage. Tout reste sur votre appareil.",
-  hint: "JPG, PNG, WebP, GIF, BMP",
+  intro: "Placez des images JPG, PNG, WebP ou HEIC sur des pages PDF. Les JPEG sont intégrés sans réencodage. Tout reste sur votre appareil.",
+  hint: "JPG, PNG, WebP, HEIC, GIF, BMP",
   removeImage: "Retirer l’image",
   removeNamed: "Retirer {name}",
   moveEarlier: "Avancer",
@@ -29,6 +29,12 @@ const imagesToPdf: Messages<typeof en> = {
   reading: "Lecture de l’image {n} sur {total}…",
   couldNotRead: "Impossible de lire {name}\u00a0: {error}",
   buildingPdf: "Création du PDF…",
+  heicSkipped: {
+    one: "Cette photo HEIC est illisible et a été laissée de côté\u00a0: {names}. Les autres images sont dans le PDF.",
+    other: "Ces photos HEIC sont illisibles et ont été laissées de côté\u00a0: {names}. Les autres images sont dans le PDF.",
+  },
+  noneReadable: "Aucune de ces images n’a pu être lue.",
+  listLast: " et ",
   count: {
     one: "{count}\u00a0image. Faites glisser une carte pour changer l’ordre.",
     other: "{count}\u00a0images. Faites glisser une carte pour changer l’ordre.",

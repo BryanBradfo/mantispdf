@@ -6,6 +6,8 @@
 //   runtime folders (fonts-runtime, ocr-runtime), which are cached on first use instead.
 // - the pdf.js worker is precached under its versioned URL (src/lib/pdfWorkerUrl.ts), for the pdf.js version
 //   the worker file and node_modules/pdfjs-dist carry;
+// - the HEIC decoder (assets/libheif-bundle-*.mjs) and its worker are never precached, and sw.js caches them
+//   on first use in mantis-heic-runtime (src/pwa/config.ts HEIC_RUNTIME_CACHE);
 // - each runtime cache name carries the content id of its dist/ folder (same hash as vite.config.ts folderId),
 //   and the cleanup script sw.js imports exists and keeps exactly those names.
 // Kill switch (MANTIS_SW_KILL=1, see vite.config.ts): sw.js must instead be vite-plugin-pwa's self-destroying
@@ -66,7 +68,7 @@ export function checkPwa(dist, { kill = false, root = process.cwd() } = {}) {
   else if (shell.revision !== `"${shellHash}"`) problems.push("sw.js: the precached shell.html revision does not match dist/shell.html");
   const fileOf = (url) => url.split("?")[0];
   for (const e of entries) {
-    if (/^(fonts-runtime|ocr-runtime)\//.test(e.url)) problems.push(`sw.js: precaches ${e.url}`);
+    if (/^(fonts-runtime|ocr-runtime)\/|^assets\/(libheif-bundle-|heic\.worker-)/.test(e.url)) problems.push(`sw.js: precaches ${e.url}`);
     if (!existsSync(join(dist, fileOf(e.url)))) problems.push(`sw.js: precaches ${e.url}, which is not in dist`);
   }
 
@@ -93,7 +95,8 @@ export function checkPwa(dist, { kill = false, root = process.cwd() } = {}) {
   const imported = /importScripts\("([^"]+)"\)/.exec(sw)?.[1];
   if (!imported || !existsSync(join(dist, imported))) problems.push("sw.js: the runtime cache cleanup script is missing");
   else if (!read(imported).includes(JSON.stringify([fontsCache, ocrCache]))) problems.push(`${imported}: does not keep the current runtime caches`);
-  if ((sw.match(/purgeOnQuotaError:!0/g) ?? []).length !== 2) problems.push("sw.js: runtime caches do not purge on quota errors");
+  if (!sw.includes('cacheName:"mantis-heic-runtime"') || !/libheif-bundle-/.test(sw)) problems.push("sw.js: no runtime cache for the HEIC decoder");
+  if ((sw.match(/purgeOnQuotaError:!0/g) ?? []).length !== 3) problems.push("sw.js: runtime caches do not purge on quota errors");
   if (entries.some((e) => /(^|\/)index\.html$/.test(e.url))) problems.push("sw.js: precaches a prerendered page");
   for (const needed of ["favicon.svg"])
     if (!entries.some((e) => e.url === needed)) problems.push(`sw.js: ${needed} is not precached`);

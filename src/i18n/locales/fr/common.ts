@@ -54,6 +54,8 @@ const common: Messages<typeof en> = {
   errorNoCanvas: "Le navigateur ne permet pas de dessiner l’image (canevas indisponible).",
   errorNoDecoder: "Ce navigateur ne sait pas décoder cette image.",
   errorDecodeTooLarge: "Image trop grande pour être décodée (limite de 100\u00a0mégapixels).",
+  errorHeicUnreadable: "Cette photo HEIC est illisible",
+  errorHeicLoad: "Le décodeur HEIC n’a pas pu être chargé. Connectez-vous une fois à Internet et réessayez.",
 
   dismiss: "Fermer",
   close: "Fermer",

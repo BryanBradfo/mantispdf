@@ -1,0 +1,154 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (mantispdf fixtures)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 3
+/Kids [ 6 0 R 8 0 R 10 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+>>
+endobj
+6 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+/F2 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 7 0 R
+>>
+endobj
+7 0 obj
+<<
+/Length 1067
+>>
+stream
+BT /F1 9 Tf 72 760 Td (MantisPDF Sample Report) Tj ET
+BT /F1 9 Tf 470 40 Td (Page 1 of 3) Tj ET
+BT /F2 24 Tf 72 690 Td (Markdown Sample) Tj ET
+BT /F2 16 Tf 72 650 Td (Introduction) Tj ET
+BT /F1 11 Tf 72 620 Td (This sample document checks how a PDF becomes Markdown. Each line of) Tj ET
+BT /F1 11 Tf 72 606 Td (this paragraph is set as a separate line of text, and the tool should con-) Tj ET
+BT /F1 11 Tf 72 592 Td (vert them into one paragraph, with the hyphenated word put back together) Tj ET
+BT /F1 11 Tf 72 578 Td (and no line breaks left inside the paragraph.) Tj ET
+BT /F2 13 Tf 72 550 Td (Lists) Tj ET
+BT /F1 11 Tf 72 524 Td (ï  First bullet item) Tj ET
+BT /F1 11 Tf 72 510 Td (ï  Second bullet item) Tj ET
+BT /F1 11 Tf 72 488 Td (1.  First numbered step) Tj ET
+BT /F1 11 Tf 72 474 Td (2.  Second numbered step) Tj ET
+BT /F2 13 Tf 72 446 Td (Page break) Tj ET
+BT /F1 11 Tf 72 420 Td (This paragraph starts on the first page, and its last sentence goes on) Tj ET
+BT /F1 11 Tf 72 406 Td (over the page break, so that the text at the top of the following) Tj ET
+endstream
+endobj
+8 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+/F2 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 9 0 R
+>>
+endobj
+9 0 obj
+<<
+/Length 315
+>>
+stream
+BT /F1 9 Tf 72 760 Td (MantisPDF Sample Report) Tj ET
+BT /F1 9 Tf 470 40 Td (Page 2 of 3) Tj ET
+BT /F1 11 Tf 72 700 Td (page must join the same paragraph without any blank line in between.) Tj ET
+BT /F2 16 Tf 72 668 Td (Details) Tj ET
+BT /F1 11 Tf 72 640 Td (The second page has a short paragraph of its own.) Tj ET
+endstream
+endobj
+10 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 4 0 R
+/F2 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 11 0 R
+>>
+endobj
+11 0 obj
+<<
+/Length 641
+>>
+stream
+BT /F1 9 Tf 72 760 Td (MantisPDF Sample Report) Tj ET
+BT /F1 9 Tf 470 40 Td (Page 3 of 3) Tj ET
+BT /F2 16 Tf 72 690 Td (Two columns) Tj ET
+BT /F1 11 Tf 72 660 Td (Left column text is read first,) Tj ET
+BT /F1 11 Tf 72 646 Td (from the top of the column down) Tj ET
+BT /F1 11 Tf 72 632 Td (to its very last line, and only) Tj ET
+BT /F1 11 Tf 72 618 Td (then does the reader move on to) Tj ET
+BT /F1 11 Tf 330 660 Td (the right column, which carries) Tj ET
+BT /F1 11 Tf 330 646 Td (on with the same paragraph and) Tj ET
+BT /F1 11 Tf 330 632 Td (ends the sample at the bottom) Tj ET
+BT /F1 11 Tf 330 618 Td (of this third and final page.) Tj ET
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000067 00000 n 
+0000000139 00000 n 
+0000000188 00000 n 
+0000000285 00000 n 
+0000000387 00000 n 
+0000000529 00000 n 
+0000001648 00000 n 
+0000001790 00000 n 
+0000002156 00000 n 
+0000002300 00000 n 
+trailer
+<<
+/Size 12
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+2993
+%%EOF

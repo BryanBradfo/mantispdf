@@ -68,6 +68,11 @@ describe("imagesToPdf helpers", () => {
     expect(sniffImageType(webp)).toBe("image/webp");
     expect(sniffImageType(new Uint8Array([1, 2, 3, 4]))).toBeNull();
   });
+  it("sniffs HEIC from its ftyp brand, not other ISO-BMFF files", () => {
+    const box = (brand: string) => new Uint8Array([0, 0, 0, 16, ...[..."ftyp" + brand].map((c) => c.charCodeAt(0)), 0, 0, 0, 0]);
+    for (const brand of ["heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1"]) expect(sniffImageType(box(brand)), brand).toBe("image/heic");
+    for (const brand of ["mp42", "avif", "isom"]) expect(sniffImageType(box(brand)), brand).toBeNull();
+  });
 });
 
 describe("images-to-PDF messages in French", () => {

@@ -30,7 +30,9 @@ const FillFormPage = lazy(PAGE_LOADERS["/fill-form"]);
 const RedactPage = lazy(PAGE_LOADERS["/redact"]);
 const OcrPage = lazy(PAGE_LOADERS["/ocr"]);
 const ComparePage = lazy(PAGE_LOADERS["/compare"]);
+const PdfToMarkdownPage = lazy(PAGE_LOADERS["/pdf-to-markdown"]);
 const ImagesToPdfPage = lazy(PAGE_LOADERS["/images-to-pdf"]);
+const HeicToPdfPage = lazy(PAGE_LOADERS["/heic-to-pdf"]);
 const ExtractImagesPage = lazy(PAGE_LOADERS["/extract-images"]);
 const DownloadPage = lazy(PAGE_LOADERS["/download"]);
 
@@ -92,8 +94,10 @@ export const APP_ROUTES: readonly AppRoute[] = [
   { path: "/crop", element: <CropPdfPage /> },
   { path: "/resize", element: <ResizePdfPage /> },
   { path: "/n-up", element: <NupPdfPage /> },
+  { path: "/pdf-to-markdown", element: <PdfToMarkdownPage /> },
   { path: "/images-to-pdf", element: <ImagesToPdfPage /> },
   { path: "/jpg-to-pdf", element: <Navigate to="/images-to-pdf" replace /> },
+  { path: "/heic-to-pdf", element: <HeicToPdfPage /> },
   { path: "/extract-images", element: <ExtractImagesPage /> },
   { path: "/download", element: <DownloadPage /> },
   { path: "*", element: <NotFound /> },

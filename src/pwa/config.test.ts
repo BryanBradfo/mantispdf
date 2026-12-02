@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  HEIC_RUNTIME_CACHE,
+  HEIC_RUNTIME_FILES,
   PWA_ICONS,
   SHELL_URL,
   SHORTCUTS,
@@ -119,6 +121,32 @@ describe("service worker options", () => {
       expect(match(i, `https://elsewhere.example${prefix}file.bin`)).toBe(false);
       expect(match(i, "https://mantispdf.app/assets/file.bin")).toBe(false);
     });
+  });
+
+  it("never precaches the HEIC decoder (libheif, about 2 MB) or its worker", () => {
+    expect(HEIC_RUNTIME_FILES).toEqual(["assets/libheif-bundle-*", "assets/heic.worker-*.js"]);
+    expect(workboxOptions.globIgnores).toEqual(expect.arrayContaining(HEIC_RUNTIME_FILES));
+  });
+
+  it("caches the HEIC decoder and its worker on first use, same origin only", () => {
+    const i = routes.length - 1;
+    expect(routes[i]).toMatchObject({
+      handler: "CacheFirst",
+      options: { cacheName: HEIC_RUNTIME_CACHE, expiration: { maxEntries: 6, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
+    });
+    expect(HEIC_RUNTIME_CACHE).toBe("mantis-heic-runtime");
+    // Hashed names: a new build fetches new URLs, the old entries age out (maxEntries).
+    expect(match(i, "https://mantispdf.app/assets/libheif-bundle-Cx9_a-1Z.mjs")).toBe(true);
+    expect(match(i, "https://mantispdf.app/assets/heic.worker-BQ2x_9aZ.js")).toBe(true);
+    expect(match(i, "https://elsewhere.example/assets/libheif-bundle-Cx9_a-1Z.mjs")).toBe(false);
+    expect(match(i, "https://mantispdf.app/assets/index-Cx9_a-1Z.js")).toBe(false);
+    expect(match(i, "https://mantispdf.app/assets/libheif.LICENSE.txt")).toBe(false);
+    // The precache keeps its own: the heic route never takes the app chunks.
+    expect(match(i, "https://mantispdf.app/assets/HeicToPdfPage-Cx9_a-1Z.js")).toBe(false);
+  });
+
+  it("the cleanup script leaves the HEIC cache alone (its entries expire by count)", () => {
+    expect(runtimeCleanupScript(["x"])).toMatch(/\^mantis-\(fonts\|ocr\)-runtime/);
   });
 
   it("a change in a runtime folder renames its cache, and only that one", () => {

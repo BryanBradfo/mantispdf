@@ -1,6 +1,7 @@
 import { mmToPt } from "./geometryJob";
 import type { OrientationTransform } from "./imageInput";
 import type { NsT } from "../i18n";
+import { isHeic } from "./heic/detect";
 
 /**
  * Engine budgets, mirroring crates/mantis-wasm/src/images/to_pdf.rs (a unit
@@ -91,10 +92,14 @@ const MAGIC: [string, number[]][] = [
   ["image/bmp", [0x42, 0x4d]],
 ];
 
-/** Sniffs an image type from leading bytes (for files with an empty MIME type); null if unknown. */
+/**
+ * Sniffs an image type from leading bytes (for files without an image MIME type); null if unknown.
+ * Give it `HEAD_BYTES` (lib/heic/detect) so a HEIC's compatible brands are in view.
+ */
 export function sniffImageType(head: Uint8Array): string | null {
   for (const [type, sig] of MAGIC) if (sig.every((b, i) => head[i] === b)) return type;
   const ascii = (a: number, n: number) => String.fromCharCode(...head.slice(a, a + n));
   if (ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") return "image/webp";
+  if (isHeic(head)) return "image/heic";
   return null;
 }

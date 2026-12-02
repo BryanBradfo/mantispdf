@@ -55,6 +55,8 @@ export default {
   errorNoCanvas: "Canvas is not available",
   errorNoDecoder: "Image decoding is not supported in this browser",
   errorDecodeTooLarge: "Image is too large to decode (limit 100 megapixels)",
+  errorHeicUnreadable: "This HEIC photo could not be read",
+  errorHeicLoad: "The HEIC decoder could not be loaded. Connect to the internet once and try again.",
 
   // Engine and file input (every tool)
   engineFailed: "WASM engine failed to load: {error}",

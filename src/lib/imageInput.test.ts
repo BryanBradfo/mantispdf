@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isJpeg, jpegPassthrough, orientationToTransform, readExifOrientation, readJpegFrame, type Orientation } from "./imageInput";
+import { HeicUnreadableError } from "./heic/client";
+import { decodeToRgba, isJpeg, jpegPassthrough, orientationToTransform, readExifOrientation, readJpegFrame, type Orientation } from "./imageInput";
 
 function exifJpeg(little: boolean, value: number, tag = 0x0112): Uint8Array {
   const u16 = (v: number) => (little ? [v & 255, v >> 8] : [v >> 8, v & 255]);
@@ -136,5 +137,48 @@ describe("readJpegFrame / jpegPassthrough", () => {
     for (const sof of [0xc3, 0xc5, 0xc9, 0xca, 0xcb, 0xcd]) expect(jpegPassthrough(frameJpeg(sof, 8, 10, 10))).toBe(false);
     expect(jpegPassthrough(frameJpeg(0xc0, 8, 10, 10, 2))).toBe(false);
     expect(jpegPassthrough(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]))).toBe(false);
+  });
+});
+
+describe("decodeToRgba HEIC fallback", () => {
+  // jsdom decodes no image, like a browser without HEIC support.
+  const heicFile = new Blob([new Uint8Array([0, 0, 0, 16, ...[..."ftypheic"].map((c) => c.charCodeAt(0)), 0, 0, 0, 0, 1, 2, 3])]);
+  const decoded = { width: 2, height: 1, pixels: new Uint8Array(8) };
+
+  it("hands a HEIC the browser cannot read to the HEIC decoder, with the size check", async () => {
+    const calls: unknown[] = [];
+    const check = () => null;
+    const out = await decodeToRgba(heicFile, check, async (file, c) => {
+      calls.push([file, c]);
+      return decoded;
+    });
+    expect(out).toBe(decoded);
+    expect(calls).toEqual([[heicFile, check]]);
+  });
+
+  it("a file named .heic without a HEIC inside fails as an unreadable HEIC, without the decoder", async () => {
+    let used = false;
+    const heic = async () => {
+      used = true;
+      return decoded;
+    };
+    for (const f of [new File([], "IMG_0002.HEIC"), new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8])], "cut.heif")]) {
+      await expect(decodeToRgba(f, undefined, heic)).rejects.toBeInstanceOf(HeicUnreadableError);
+    }
+    expect(used).toBe(false);
+    // Another name keeps the browser's own error.
+    await expect(decodeToRgba(new File([], "empty.png"), undefined, heic)).rejects.not.toBeInstanceOf(HeicUnreadableError);
+  });
+
+  it("keeps the browser's error for anything else", async () => {
+    let used = false;
+    const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])]);
+    await expect(
+      decodeToRgba(png, undefined, async () => {
+        used = true;
+        return decoded;
+      }),
+    ).rejects.toBeTruthy();
+    expect(used).toBe(false);
   });
 });

@@ -8,11 +8,13 @@ import extractPages from "./extractPages";
 import geometry from "./geometry";
 import home from "./home";
 import imagesToPdf from "./imagesToPdf";
+import heicToPdf from "./heicToPdf";
 import merge from "./merge";
 import nUp from "./nUp";
 import organize from "./organize";
 import pages from "./pages";
 import pdfToImage from "./pdfToImage";
+import pdfToMarkdown from "./pdfToMarkdown";
 import removePages from "./removePages";
 import resize from "./resize";
 import rotate from "./rotate";
@@ -53,7 +55,9 @@ const fr: Dictionary<EnDictionary> = {
   removePages,
   extractPages,
   pdfToImage,
+  pdfToMarkdown,
   imagesToPdf,
+  heicToPdf,
   extractImages,
   crop,
   resize,

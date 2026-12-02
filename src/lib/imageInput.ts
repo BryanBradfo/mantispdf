@@ -1,5 +1,11 @@
 /** Browser-side image helpers: EXIF orientation, format sniffing, RGBA decode. */
 
+import { BudgetError, MAX_DECODE_PIXELS } from "./decodeLimits";
+import { HeicUnreadableError, decodeHeic, type SizeCheck } from "./heic/client";
+import { HEAD_BYTES, hasHeicExtension, isHeic } from "./heic/detect";
+
+export { BudgetError };
+
 export type Orientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /** Clockwise quarter turns in degrees, applied after the optional mirror. */
@@ -180,11 +186,6 @@ export function orientationToTransform(o: Orientation): OrientationTransform {
   }
 }
 
-const MAX_DECODE_PIXELS = 100_000_000;
-
-/** A budget check refused the image: its message is meant for the user as is. */
-export class BudgetError extends Error {}
-
 type Canvas2d = {
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
   toBlob: () => Promise<Blob>;
@@ -240,19 +241,30 @@ async function loadImage(file: Blob): Promise<{ source: CanvasImageSource; width
 }
 
 /**
- * Browser only: decodes any browser-supported image to RGBA.
+ * Browser only: decodes any browser-supported image to RGBA, and HEIC/HEIF photos everywhere: the
+ * browser is tried first (Safari reads HEIC), then libheif in a worker (lib/heic) when the bytes are HEIC.
  *
  * Orientation contract: the browser applies the image's own orientation
- * (`from-image`), so the result is already upright and callers must NOT add an
- * EXIF transform for it. Our own EXIF parser is used only for JPEG passthrough
+ * (`from-image`), and libheif the HEIC's irot/imir, so the result is already upright and callers must
+ * NOT add an EXIF transform for it. Our own EXIF parser is used only for JPEG passthrough
  * (original bytes embedded as-is), where the viewer needs the rotation.
  */
 export async function decodeToRgba(
   file: Blob,
   /** Called with the size before the pixels are allocated; a returned message aborts the decode. */
-  check?: (width: number, height: number) => string | null,
+  check?: SizeCheck,
+  /** The HEIC fallback (tests replace it). */
+  heic: (file: Blob, check?: SizeCheck) => Promise<{ width: number; height: number; pixels: Uint8Array }> = decodeHeic,
 ): Promise<{ width: number; height: number; pixels: Uint8Array }> {
-  const image = await loadImage(file);
+  let image: Awaited<ReturnType<typeof loadImage>>;
+  try {
+    image = await loadImage(file);
+  } catch (err) {
+    if (isHeic(new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer()))) return heic(file, check);
+    // Named HEIC/HEIF but not one inside (empty, cut before its ftyp): a broken HEIC, skipped like the others.
+    if (file instanceof File && hasHeicExtension(file.name)) throw new HeicUnreadableError("This HEIC photo could not be read");
+    throw err;
+  }
   try {
     const { width, height } = image;
     if (width < 1 || height < 1 || width * height > MAX_DECODE_PIXELS) {
