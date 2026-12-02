@@ -28,6 +28,8 @@ import {
   turn,
   type Quarter,
 } from "../lib/imagesToPdf";
+import { HEAD_BYTES, IMAGE_ACCEPT, acceptsImageFile, formatLabel } from "../lib/heic/detect";
+import { HeicUnreadableError } from "../lib/heic/client";
 import DropZone from "../components/common/DropZone";
 import ErrorAlert from "../components/common/ErrorAlert";
 import ProgressOverlay from "../components/common/ProgressOverlay";
@@ -37,15 +39,17 @@ import PaperSizeFields, { CUSTOM_PAPER, paperToPt, type PaperChoice } from "../c
 import { mmSizeLabel } from "../lib/geometryLayout";
 import { createUploadQueue } from "./uploadQueue";
 import ToolShell from "./ToolShell";
-import { ChevronLeft, ChevronRight, RotateCcw, RotateCw, X } from "lucide-react";
-import { cellButton, focusRing, inputClass, monoLabel, panelClass, primaryButton, secondaryButton } from "../styles/ui";
-import { UserError, formatNumber, useDescribeError, useLocale, useT, type UiError } from "../i18n";
+import { ChevronLeft, ChevronRight, RotateCcw, RotateCw, TriangleAlert, X } from "lucide-react";
+import { cellButton, focusRing, inputClass, monoLabel, noticeClass, panelClass, primaryButton, secondaryButton } from "../styles/ui";
+import { UserError, formatNumber, joinList, useDescribeError, useLocale, useT, type UiError } from "../i18n";
 
 interface ImageItem {
   id: string;
   file: File;
   /** Extra clockwise rotation chosen on the card. */
   rotate: Quarter;
+  /** Shown on the card when the browser cannot preview the file ("HEIC"), from its name or its bytes. */
+  format: string;
 }
 
 type Orientation = ImageLayoutSpec["orientation"];
@@ -87,22 +91,30 @@ const ImageCard = memo(function ImageCard({
   const locale = useLocale();
   const url = useObjectUrl(item.file);
   const name = item.file.name;
+  // Most browsers cannot show a HEIC: the card names the format instead (the PDF is still built).
+  const [broken, setBroken] = useState(false);
   return (
     <div
       data-testid="image-card"
       className="border border-line bg-surface"
     >
       <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-paper">
-        {url && (
+        {url && !broken && (
           <img
             src={url}
             alt={item.file.name}
             draggable={false}
             decoding="async"
             loading="lazy"
+            onError={() => setBroken(true)}
             className="h-full w-full object-contain transition-transform duration-150"
             style={{ transform: `rotate(${item.rotate}deg)` }}
           />
+        )}
+        {broken && (
+          <span data-testid="image-card-format" className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-2">
+            {item.format}
+          </span>
         )}
         <button
           data-no-dnd
@@ -138,8 +150,16 @@ const ImageCard = memo(function ImageCard({
   );
 });
 
-export default function ImagesToPdfPage() {
+/** The page tool: Images to PDF, or HEIC to PDF (the same tool with its own title, intro and guide). */
+export type ImagesTool = "imagesToPdf" | "heicToPdf";
+
+const PATHS: Record<ImagesTool, string> = { imagesToPdf: "/images-to-pdf", heicToPdf: "/heic-to-pdf" };
+
+export default function ImagesToPdfPage({ tool = "imagesToPdf" }: { tool?: ImagesTool }) {
   const t = useT("imagesToPdf");
+  const tHeic = useT("heicToPdf");
+  // The page's own title, intro and hint; everything else is shared.
+  const page = tool === "heicToPdf" ? tHeic : t;
   const tg = useT("geometry");
   const describe = useDescribeError();
   // Read by the upload queue, which is built once: a language switch must not cancel pending uploads.
@@ -149,6 +169,8 @@ export default function ImagesToPdfPage() {
   const [items, setItems] = useState<ImageItem[]>([]);
   const [uploadError, setUploadError] = useState<UiError | null>(null);
   const [error, setError] = useState<UiError | null>(null);
+  /** HEIC photos left out of the last PDF because they could not be read. */
+  const [unreadable, setUnreadable] = useState<string[]>([]);
   const [paper, setPaper] = useState<Exclude<PaperChoice, "same">>("A4");
   const [fit, setFit] = useState(false);
   const [customMm, setCustomMm] = useState<[number, number]>([210, 297]);
@@ -197,12 +219,11 @@ export default function ImagesToPdfPage() {
         const images: ImageItem[] = [];
         let skipped = 0;
         for (const file of files) {
-          let ok = file.type.startsWith("image/");
-          if (!ok && file.type === "") {
-            ok = sniffImageType(new Uint8Array(await file.slice(0, 12).arrayBuffer())) !== null;
-          }
-          if (ok) images.push({ id: String(++nextId), file, rotate: 0 as Quarter });
-          else skipped++;
+          // By MIME type, by .heic/.heif name, else by the leading bytes (HEIC often comes without a type or name).
+          const sniffed = sniffImageType(new Uint8Array(await file.slice(0, HEAD_BYTES).arrayBuffer()));
+          if (acceptsImageFile(file, sniffed)) {
+            images.push({ id: String(++nextId), file, rotate: 0 as Quarter, format: formatLabel(file.name, sniffed) });
+          } else skipped++;
         }
         return { images, skipped };
       });
@@ -232,6 +253,7 @@ export default function ImagesToPdfPage() {
     setItems([]);
     setError(null);
     setUploadError(null);
+    setUnreadable([]);
   };
 
   const pagePt = fit ? "fit" : paperToPt(paper, customMm);
@@ -246,6 +268,7 @@ export default function ImagesToPdfPage() {
     e.preventDefault();
     if (busy || problem || pagePt === null || items.length === 0) return;
     setError(null);
+    setUnreadable([]);
     setBusy(true);
     const gen = ++genRef.current;
     try {
@@ -253,6 +276,8 @@ export default function ImagesToPdfPage() {
       const sizeProblem = totalSizeProblem(items.map((it) => ({ name: it.file.name, size: it.file.size })), t);
       if (sizeProblem) throw new UserError(sizeProblem);
       const specs: ImageInputSpec[] = [];
+      /** Names of the HEIC photos libheif could not read: left out, the other images still make the PDF. */
+      const skipped: string[] = [];
       // Bytes handed to the engine so far: JPEG files plus 4 per decoded pixel.
       let usedBytes = 0;
       for (let i = 0; i < items.length; i++) {
@@ -288,6 +313,12 @@ export default function ImagesToPdfPage() {
           } catch (err) {
             // A budget refusal carries our own (translated) message.
             if (err instanceof BudgetError) throw new UserError(err.message);
+            // A broken HEIC fails alone, unless it was the only image.
+            if (err instanceof HeicUnreadableError && items.length > 1) {
+              skipped.push(name);
+              if (gen !== genRef.current) return;
+              continue;
+            }
             throw new UserError(t("couldNotRead", { name, error: describeRef.current(err).message }));
           }
           const { width, height, pixels } = decoded;
@@ -297,11 +328,13 @@ export default function ImagesToPdfPage() {
         }
         if (gen !== genRef.current) return;
       }
+      if (specs.length === 0) throw new UserError(t("noneReadable"));
       setPrep({ progress: 0.9, message: t("buildingPdf") });
       const layout: ImageLayoutSpec = { page: pagePt, orientation: fit ? "auto" : orientation, margin: mmToPt(marginMm) };
       const out = await worker.imagesToPdf(specs, layout);
       if (gen !== genRef.current) return;
       downloadBlob(out, imagesPdfName(items.map((it) => it.file.name)));
+      setUnreadable(skipped);
     } catch (err) {
       if (gen === genRef.current) setError(describe(err));
     } finally {
@@ -311,17 +344,17 @@ export default function ImagesToPdfPage() {
 
   return (
     <ToolShell
-      tool="imagesToPdf"
-      title={t("seoTitle")}
-      description={t("seoDescription")}
-      path="/images-to-pdf"
-      heading={t("heading")}
-      intro={t("intro")}
+      tool={tool}
+      title={page("seoTitle")}
+      description={page("seoDescription")}
+      path={PATHS[tool]}
+      heading={page("heading")}
+      intro={page("intro")}
     >
       <ErrorAlert error={worker.initProblem} className="mt-6" />
 
       <div className="mt-8">
-        <DropZone compact={items.length > 0} multiple onFiles={handleFiles} error={uploadError} accept="image/*" kind="image" hint={t("hint")} />
+        <DropZone compact={items.length > 0} multiple onFiles={handleFiles} error={uploadError} accept={IMAGE_ACCEPT} kind="image" hint={page("hint")} />
       </div>
 
       {items.length > 0 && (
@@ -363,6 +396,12 @@ export default function ImagesToPdfPage() {
           <LiveSummary text={summary} className="mt-4 text-sm text-ink-2" />
           <ErrorAlert error={problem} className="mt-4" />
           <ErrorAlert error={error} onDismiss={() => setError(null)} className="mt-4" />
+          {unreadable.length > 0 && (
+            <p role="status" data-testid="heic-skipped" className={`mt-4 flex items-start gap-3 ${noticeClass}`}>
+              <TriangleAlert aria-hidden strokeWidth={1.5} className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{t("heicSkipped", { count: unreadable.length, names: joinList(unreadable, ", ", t("listLast")) })}</span>
+            </p>
+          )}
           <div className="mt-6 flex flex-wrap gap-3">
             <button type="submit" disabled={busy || problem !== null || !worker.ready} className={`flex-1 ${primaryButton}`}>
               {busy ? t("building") : t("create")}

@@ -16,6 +16,7 @@ import {
   workboxOptions,
   type PwaBuildIds,
 } from "./src/pwa/config";
+import { heicLicenseSources } from "./scripts/heic-assets.mjs";
 
 // The desktop download links (src/lib/desktopRelease.ts) follow the package version.
 const pkg = JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8")) as { version: string };
@@ -60,6 +61,24 @@ function pwaRuntimeCleanup(ids: PwaBuildIds): Plugin {
 }
 
 /**
+ * The HEIC decoder (libheif-js, LGPL-3.0) is emitted as its own unmodified file in assets/ (see
+ * src/workers/heic.worker.ts): its licence texts and notice go next to it. scripts/heic-assets.mjs --check
+ * (postbuild) verifies them.
+ */
+function heicLicence(): Plugin {
+  const root = fileURLToPath(new URL(".", import.meta.url));
+  return {
+    name: "mantis-heic-licence",
+    apply: "build",
+    generateBundle() {
+      for (const [name, src] of Object.entries(heicLicenseSources(root))) {
+        this.emitFile({ type: "asset", fileName: `assets/${name}`, source: readFileSync(src) });
+      }
+    },
+  };
+}
+
+/**
  * `vite preview` serves the prerendered pages as Vercel does (vercel.json): `/fr/merge` gets
  * dist/fr/merge/index.html, any other page-like path the bare shell (dist/shell.html). Without it,
  * preview would answer every path with dist/index.html, the prerendered English home.
@@ -87,6 +106,7 @@ export default defineConfig({
     react(),
     wasm(),
     prerenderedPreview(),
+    heicLicence(),
     // Installable web app: dist/manifest.webmanifest (linked from every page) and dist/sw.js. Registered by
     // src/pwa/start.ts (never in Tauri); "prompt": a new version waits for the person (PwaUpdatePanel).
     // KILL SWITCH for a broken service worker: `MANTIS_SW_KILL=1 npm run build` (on Vercel: set the env var

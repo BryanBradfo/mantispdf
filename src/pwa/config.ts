@@ -85,6 +85,14 @@ export const runtimeCacheNames = (ids: PwaBuildIds) => ({
   ocr: `${RUNTIME_PREFIXES.ocr}-${ids.ocrId}`,
 });
 
+/**
+ * The HEIC decoder (libheif-js, about 2 MB, LGPL-3.0) and the worker that runs it: hashed files in assets/,
+ * loaded on the first HEIC photo only. Never precached; cached on first use under one fixed name (a new build
+ * has new URLs, so the old entries simply age out of `maxEntries`, and the cleanup script needs no id).
+ */
+export const HEIC_RUNTIME_CACHE = "mantis-heic-runtime";
+export const HEIC_RUNTIME_FILES = ["assets/libheif-bundle-*", "assets/heic.worker-*.js"];
+
 /** The script sw.js imports (emitted by vite.config.ts): its name follows the ids, so it changes with them. */
 export const runtimeCleanupFile = (ids: PwaBuildIds) => `sw-runtime-${ids.fontsId}-${ids.ocrId}.js`;
 
@@ -113,7 +121,7 @@ const runtimeCacheOptions = (cacheName: string, maxEntries: number) => ({
 const MAX_PRECACHED_BYTES = 6 * 1024 * 1024;
 
 /**
- * Workbox `generateSW` options. Precache: the app code (every JS chunk, so every tool works offline), CSS,
+ * Workbox `generateSW` options. Precache: the app code (every JS chunk but the HEIC decoder's, so every tool works offline), CSS,
  * the WASM, the UI fonts (woff2), the pdf.js worker, the favicons and the shell. Navigations go to the
  * network (prerendered pages stay fresh) and fall back to the precached shell offline, which renders any
  * route; a cached prerendered page is never served, since it would name the chunks of an older deploy.
@@ -141,7 +149,7 @@ export function workboxOptions(ids: PwaBuildIds) {
       "apple-touch-icon.png",
     ],
     // Desktop-only chunks (the Tauri updater and settings) are never loaded on the web.
-    globIgnores: ["assets/DesktopSettingsDialog-*.js", "assets/DesktopUpdateBanner-*.js"],
+    globIgnores: ["assets/DesktopSettingsDialog-*.js", "assets/DesktopUpdateBanner-*.js", ...HEIC_RUNTIME_FILES],
     maximumFileSizeToCacheInBytes: MAX_PRECACHED_BYTES,
     manifestTransforms: [
       async (entries: PrecacheEntry[]) => ({
@@ -179,6 +187,12 @@ export function workboxOptions(ids: PwaBuildIds) {
         urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => sameOrigin && url.pathname.startsWith("/ocr-runtime/"),
         handler: "CacheFirst" as const,
         options: runtimeCacheOptions(names.ocr, 30),
+      },
+      {
+        urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
+          sameOrigin && /^\/assets\/(libheif-bundle-[\w-]+\.mjs|heic\.worker-[\w-]+\.js)$/.test(url.pathname),
+        handler: "CacheFirst" as const,
+        options: runtimeCacheOptions(HEIC_RUNTIME_CACHE, 6),
       },
     ],
   };

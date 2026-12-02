@@ -35,8 +35,9 @@ export function readFileAsUint8Array(file: File): Promise<Uint8Array> {
   });
 }
 
-export function downloadBlob(bytes: Uint8Array, fileName: string) {
-  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/pdf" });
+/** Save bytes as a download; `type` is the file's MIME type (a PDF unless said otherwise). */
+export function downloadBlob(bytes: Uint8Array, fileName: string, type = "application/pdf") {
+  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

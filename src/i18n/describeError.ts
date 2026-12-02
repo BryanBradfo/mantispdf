@@ -46,6 +46,9 @@ const KNOWN: readonly Known[] = [
   { pattern: /^Canvas is not available$/, describe: (_, t) => t("errorNoCanvas") },
   { pattern: /^Image decoding is not supported in this browser$/, describe: (_, t) => t("errorNoDecoder") },
   { pattern: /^Image is too large to decode \(limit 100 megapixels\)$/, describe: (_, t) => t("errorDecodeTooLarge") },
+  // HEIC photos (lib/heic: libheif in a worker).
+  { pattern: /^This HEIC photo could not be read$/, describe: (_, t) => t("errorHeicUnreadable") },
+  { pattern: /^The HEIC decoder could not be loaded\. Connect to the internet once and try again\.$/, describe: (_, t) => t("errorHeicLoad") },
   // Engine (crates/mantis-wasm): reading and saving.
   { pattern: /^Failed to parse PDF (\d+): /, describe: (m, t) => t("errorParseNth", { n: m[1] }), details: true },
   { pattern: /^Failed to parse PDF: /, describe: (_, t) => t("errorParse"), details: true },

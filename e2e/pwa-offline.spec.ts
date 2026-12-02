@@ -134,3 +134,38 @@ test("no request leaves the origin, service worker included", async ({ page, bas
   const self = new URL(baseURL!).origin;
   expect([...origins].filter((o) => o !== self && o !== "null")).toEqual([]);
 });
+
+test("the HEIC decoder is not precached: cached on the first HEIC, it then converts offline", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  const heicFiles = () =>
+    page.evaluate(async () => {
+      const out: Record<string, string[]> = {};
+      for (const name of await caches.keys()) {
+        const urls = (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname);
+        const heic = urls.filter((u) => /\/assets\/(libheif-bundle-|heic\.worker-)/.test(u));
+        if (heic.length) out[name] = heic.sort();
+      }
+      return out;
+    });
+  await page.goto("/heic-to-pdf");
+  await controlledBySw(page);
+  // Precache filled, no HEIC yet: the decoder is nowhere in Cache Storage.
+  expect(await heicFiles()).toEqual({});
+
+  await upload(page, [fx("photo.heic")], "image-card", 1);
+  let download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Create PDF" }).click();
+  expect((await download).suggestedFilename()).toBe("photo.pdf");
+  await expect
+    .poll(heicFiles)
+    .toEqual({ "mantis-heic-runtime": [expect.stringMatching(/^\/assets\/heic\.worker-[\w-]+\.js$/), expect.stringMatching(/^\/assets\/libheif-bundle-[\w-]+\.mjs$/)] });
+
+  // Offline, in a fresh page (a new worker): the decoder comes from the runtime cache.
+  await context.setOffline(true);
+  await page.goto("/heic-to-pdf");
+  await upload(page, [fx("photo.heic")], "image-card", 1);
+  download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Create PDF" }).click();
+  expect((await download).suggestedFilename()).toBe("photo.pdf");
+  await context.setOffline(false);
+});
