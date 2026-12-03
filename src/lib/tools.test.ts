@@ -5,10 +5,10 @@ import { APP_ROUTES, isRedirect } from "../routes";
 import { SECTIONS, TOOLS, sectionNumber, toolById } from "./tools";
 
 describe("the tool table", () => {
-  it("lists 30 tools with unique ids and hrefs", () => {
-    expect(TOOLS).toHaveLength(30);
-    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(30);
-    expect(new Set(TOOLS.map((t) => t.href)).size).toBe(30);
+  it("lists 31 tools with unique ids and hrefs", () => {
+    expect(TOOLS).toHaveLength(31);
+    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(31);
+    expect(new Set(TOOLS.map((t) => t.href)).size).toBe(31);
   });
 
   it("has five sections, each non-empty, and every tool in one of them", () => {
@@ -32,7 +32,7 @@ describe("the tool table", () => {
       for (const row of t.pixel) expect(row, t.id).toMatch(/^[#.]{16}$/);
       expect(t.pixel.join("").includes("#"), t.id).toBe(true);
     }
-    expect(new Set(TOOLS.map((t) => t.pixel.join(""))).size).toBe(30);
+    expect(new Set(TOOLS.map((t) => t.pixel.join(""))).size).toBe(31);
   });
 
   it("covers every page route of the app once (home, 404 and redirects aside)", () => {

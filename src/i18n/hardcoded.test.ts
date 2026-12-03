@@ -127,6 +127,11 @@ describe("hardcoded user-facing text", () => {
  */
 const LIB_ALLOWLIST: { file: string; text: string; reason: string }[] = [
   {
+    file: "src/lib/docx/fonts.ts",
+    text: "Times New Roman",
+    reason: "font family name written into Word documents, the same in every language",
+  },
+  {
     file: "src/lib/editor/afm.ts",
     text: "Characters not supported by the standard PDF fonts: {x}",
     reason: "engine-identical error text (crates/mantis-wasm stamp fonts) thrown by encodeWinAnsi; describeError translates it",

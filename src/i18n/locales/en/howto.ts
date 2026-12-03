@@ -164,6 +164,18 @@ export default {
   "pdfToImage.q3": "Are the pages rendered on a server?",
   "pdfToImage.a3": "No. Every page is rendered on your device.",
 
+  "pdfToWord.howTo": "How to convert a PDF to Word",
+  "pdfToWord.what": "PDF to Word turns a PDF into an editable .docx document that opens in Word, LibreOffice and Google Docs. Text, headings, lists, tables, images and links are kept, with their fonts, sizes and colours. Equations and complex layouts are approximated.",
+  "pdfToWord.step1": "Choose a PDF file, or drop it on the page. Under Options, choose whether to keep the page breaks, the images and the tables.",
+  "pdfToWord.step2": "Wait while each page is read. Running headers, footers and page numbers are left out of the text, and the page numbers come back as a footer.",
+  "pdfToWord.step3": "Click Download .docx and open the document in your word processor.",
+  "pdfToWord.q1": "Is my PDF uploaded to convert it?",
+  "pdfToWord.a1": "No. The PDF is read and the document is written on your device, and nothing is sent anywhere.",
+  "pdfToWord.q2": "Why does the document not look exactly like the PDF?",
+  "pdfToWord.a2": "A PDF places every line at a fixed spot, while a .docx flows text into paragraphs so you can edit it. Equations, multi-column layouts and complex drawings are approximated: their text is kept, and figures come out as pictures.",
+  "pdfToWord.q3": "Why does my PDF give no text?",
+  "pdfToWord.a3": "A scanned PDF holds pictures of its pages, not text. Run OCR PDF on it first, then convert the searchable PDF it gives you.",
+
   "pdfToMarkdown.howTo": "How to convert a PDF to Markdown",
   "pdfToMarkdown.what": "PDF to Markdown turns the text of a PDF into Markdown or plain text, with its headings, lists and paragraphs in reading order. Tables come out as lines of text, and images, links, bold and italics are left out.",
   "pdfToMarkdown.step1": "Choose a PDF file, or drop it on the page.",

@@ -44,6 +44,8 @@ const home: Messages<typeof en> = {
   "extractPages.desc": "Copiez des pages dans un nouveau PDF, ou créez un fichier par page.",
   "pdfToImage.title": "PDF en images",
   "pdfToImage.desc": "Exportez chaque page du PDF en image PNG ou JPEG.",
+  "pdfToWord.title": "PDF en Word",
+  "pdfToWord.desc": "Transformez un PDF en document .docx modifiable, avec ses tableaux et ses images.",
   "pdfToMarkdown.title": "PDF en Markdown",
   "pdfToMarkdown.desc": "Transformez un PDF en Markdown ou en texte brut, prêt pour un assistant IA.",
   "watermark.title": "Filigrane",

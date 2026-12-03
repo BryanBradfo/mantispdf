@@ -3,7 +3,7 @@ import { PIXEL_ICONS, type PixelGlyph } from "./pixelIcons";
 /** Tool ids name the `home` keys `<id>.title` and `<id>.desc`. */
 export type ToolId =
   | "merge" | "split" | "organize" | "rotate" | "removePages" | "extractPages" | "crop" | "resize" | "nUp"
-  | "compress" | "pdfToImage" | "pdfToMarkdown" | "imagesToPdf" | "heicToPdf" | "extractImages"
+  | "pdfToWord" | "compress" | "pdfToImage" | "pdfToMarkdown" | "imagesToPdf" | "heicToPdf" | "extractImages"
   | "editPdf" | "fillForm" | "sign" | "watermark" | "pageNumbers" | "headerFooter" | "bates"
   | "encrypt" | "unlock" | "redact" | "sanitize" | "removeMetadata" | "editMetadata"
   | "ocr" | "compare";
@@ -34,6 +34,7 @@ const TABLE: readonly Omit<Tool, "pixel">[] = [
   { id: "resize", href: "/resize", section: "organize" },
   { id: "nUp", href: "/n-up", section: "organize" },
 
+  { id: "pdfToWord", href: "/pdf-to-word", section: "convert" },
   { id: "compress", href: "/compress", section: "convert" },
   { id: "pdfToImage", href: "/pdf-to-image", section: "convert" },
   { id: "pdfToMarkdown", href: "/pdf-to-markdown", section: "convert" },

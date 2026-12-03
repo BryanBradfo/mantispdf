@@ -1,4 +1,4 @@
-import type { Block, Line } from "./types";
+import type { Block, Line, StyleSpan } from "./types";
 
 /** A heading is at least this many times the body size... */
 export const HEADING_RATIO = 1.15;
@@ -159,17 +159,54 @@ export function listMarker(text: string): Marker | null {
 const SENTENCE_END = /[.!?:;…"”»)\]]$/u;
 const HYPHEN_END = /\p{L}[-‐]$/u;
 
-/** Join the next line's text to a paragraph: "exam-" + "ple" = "example"; a soft hyphen joins as is. */
-export function joinLine(text: string, prev: Line, next: string): string {
+/**
+ * Join the next line's text to a paragraph: "exam-" + "ple" = "example"; a soft hyphen joins as is.
+ * `keepHyphen` (Word export) may keep a real hyphen before a lowercase word ("well-" + "known").
+ */
+export function joinLine(text: string, prev: Line, next: string, keepHyphen?: (text: string, next: string) => boolean): string {
   if (prev.softHyphen) return text + next;
-  if (HYPHEN_END.test(text)) return /^\p{Ll}/u.test(next) ? text.slice(0, -1) + next : text + next;
+  if (HYPHEN_END.test(text)) return /^\p{Ll}/u.test(next) && !keepHyphen?.(text, next) ? text.slice(0, -1) + next : text + next;
   return `${text} ${next}`;
 }
 
-type Open =
-  | { kind: "heading"; size: number; level: 1 | 2 | 3; text: string; last: Line }
-  | { kind: "paragraph"; text: string; last: Line }
-  | { kind: "item"; ordered: boolean; number: number; depth: number; marker: number; text: string; last: Line };
+/** Style runs of a line's text from `offset` on, shifted to start at `at`. */
+function shiftRuns(runs: StyleSpan[] | undefined, offset: number, at: number): StyleSpan[] {
+  if (!runs) return [];
+  return runs
+    .filter((r) => r.end > offset)
+    .map((r) => ({ ...r, start: Math.max(0, r.start - offset) + at, end: r.end - offset + at }));
+}
+
+/** Shared by every open block: its lines and the style runs of its text so far. */
+interface Tracked {
+  text: string;
+  last: Line;
+  lines: Line[];
+  runs: StyleSpan[];
+}
+
+/**
+ * Add line `l` (its text from `offset`) to an open block whose joined text is now `joined`. The text
+ * before stays a prefix (minus a dropped hyphen), the new text its suffix: the style runs follow.
+ */
+function track(o: Tracked, l: Line, joined: string, offset = 0): void {
+  const next = l.text.slice(offset);
+  const at = joined.length - next.length;
+  o.runs = o.runs
+    .filter((r) => r.start < at)
+    .map((r) => ({ ...r, end: Math.min(r.end, at) }))
+    .concat(shiftRuns(l.runs, offset, at));
+  o.text = joined;
+  o.last = l;
+  o.lines.push(l);
+}
+
+type Open = Tracked &
+  (
+    | { kind: "heading"; size: number; level: 1 | 2 | 3 }
+    | { kind: "paragraph" }
+    | { kind: "item"; ordered: boolean; number: number; depth: number; marker: number }
+  );
 
 /**
  * Lines (per page, in reading order, headers and footers already dropped) to blocks: headings by
@@ -188,11 +225,13 @@ export function buildBlocks(pages: Line[][]): Block[] {
 
   const close = () => {
     if (!open) return;
-    if (open.kind === "heading") blocks.push({ kind: "heading", level: open.level, text: open.text });
-    else if (open.kind === "paragraph") blocks.push({ kind: "paragraph", text: open.text });
-    else blocks.push({ kind: "item", ordered: open.ordered, number: open.number, depth: open.depth, text: open.text });
+    const src = { lines: open.lines, ...(open.runs.length ? { runs: open.runs } : {}) };
+    if (open.kind === "heading") blocks.push({ kind: "heading", level: open.level, text: open.text, ...src });
+    else if (open.kind === "paragraph") blocks.push({ kind: "paragraph", text: open.text, ...src });
+    else blocks.push({ kind: "item", ordered: open.ordered, number: open.number, depth: open.depth, text: open.text, ...src });
     open = null;
   };
+  const start = (l: Line, offset = 0) => ({ text: l.text.slice(offset), last: l, lines: [l], runs: shiftRuns(l.runs, offset, 0) });
   const right = rightEdges(pages);
   const indent = (l: Line) => l.x0 - l.blockLeft;
   const endedEarly = (l: Line) => l.x1 < right(l) - EARLY_END * body;
@@ -220,12 +259,11 @@ export function buildBlocks(pages: Line[][]): Block[] {
       stack = [];
       const o = open as Open | null;
       if (o?.kind === "heading" && o.size === round(l.size) && o.last.page === l.page && l.y > o.last.y && l.y - o.last.y <= 2 * l.size) {
-        o.text = `${o.text} ${l.text}`;
-        o.last = l;
+        track(o, l, `${o.text} ${l.text}`);
         continue;
       }
       close();
-      open = { kind: "heading", size: round(l.size), level, text: l.text, last: l };
+      open = { kind: "heading", size: round(l.size), level, ...start(l) };
       continue;
     }
 
@@ -242,26 +280,23 @@ export function buildBlocks(pages: Line[][]): Block[] {
         number: marker.number,
         depth: stack.length - 1,
         marker: at,
-        text: l.text.slice(marker.offset),
-        last: l,
+        ...start(l, marker.offset),
       };
       continue;
     }
 
     const o = open as Open | null;
     if (o?.kind === "item" && indent(l) >= o.marker + 0.5 * body && continues(o.last, l, false)) {
-      o.text = joinLine(o.text, o.last, l.text);
-      o.last = l;
+      track(o, l, joinLine(o.text, o.last, l.text));
       continue;
     }
     if (o?.kind === "paragraph" && continues(o.last, l, true)) {
-      o.text = joinLine(o.text, o.last, l.text);
-      o.last = l;
+      track(o, l, joinLine(o.text, o.last, l.text));
       continue;
     }
     close();
     stack = [];
-    open = { kind: "paragraph", text: l.text, last: l };
+    open = { kind: "paragraph", ...start(l) };
   }
   close();
   return blocks;

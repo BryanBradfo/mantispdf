@@ -43,6 +43,8 @@ export default {
   "extractPages.desc": "Pull pages into a new PDF, or one file per page.",
   "pdfToImage.title": "PDF to Images",
   "pdfToImage.desc": "Export each PDF page as a PNG or JPEG image.",
+  "pdfToWord.title": "PDF to Word",
+  "pdfToWord.desc": "Turn a PDF into an editable .docx document, with its tables and images.",
   "pdfToMarkdown.title": "PDF to Markdown",
   "pdfToMarkdown.desc": "Turn a PDF into clean Markdown or plain text, ready for an AI assistant.",
   "watermark.title": "Watermark PDF",
