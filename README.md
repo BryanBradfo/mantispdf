@@ -12,7 +12,7 @@
 
 <p align="center"><b><a href="https://mantispdf.bradfo.me/">mantispdf.bradfo.me</a></b></p>
 
-**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 30 tools, from
+**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 31 tools, from
 merging and compressing to editing, filling forms, true redaction, OCR and comparing two PDFs. Every file is processed on
 your device by a Rust engine compiled to WebAssembly. Nothing is uploaded.
 
@@ -34,13 +34,14 @@ The hosted site uses Vercel's cookieless page-view analytics. Your documents are
 
 | Organize | Optimize and convert | Edit and annotate | Security | Analyze |
 |---|---|---|---|---|
-| Split PDF | Compress PDF | Edit PDF (text, images, shapes, drawings) | Encrypt PDF | OCR PDF (searchable scans) |
-| Merge PDF | PDF to Images | Fill PDF form (editable or flattened) | Unlock PDF | Compare PDF (text and overlay) |
-| Organize PDF | PDF to Markdown (or plain text) | Sign PDF | Redact PDF (true removal) | |
-| Rotate Pages | Images to PDF | Watermark PDF | Sanitize PDF | |
-| Remove Pages | HEIC to PDF (iPhone photos) | Page Numbers | Remove Metadata | |
-| Extract Pages | Extract Images | Header & Footer | Edit Metadata | |
-| | Crop PDF | Bates Numbering | | |
+| Split PDF | PDF to Word (.docx) | Edit PDF (text, images, shapes, drawings) | Encrypt PDF | OCR PDF (searchable scans) |
+| Merge PDF | Compress PDF | Fill PDF form (editable or flattened) | Unlock PDF | Compare PDF (text and overlay) |
+| Organize PDF | PDF to Images | Sign PDF | Redact PDF (true removal) | |
+| Rotate Pages | PDF to Markdown (or plain text) | Watermark PDF | Sanitize PDF | |
+| Remove Pages | Images to PDF | Page Numbers | Remove Metadata | |
+| Extract Pages | HEIC to PDF (iPhone photos) | Header & Footer | Edit Metadata | |
+| | Extract Images | Bates Numbering | | |
+| | Crop PDF | | | |
 | | Resize Pages | | | |
 | | N-up Pages | | | |
 
@@ -55,6 +56,8 @@ A few that go further than most online tools:
 - **Fill PDF form** handles text, checkboxes, radio buttons and lists, and never stores password fields.
 - **PDF to Markdown** rebuilds headings, lists and paragraphs (two-column pages in reading order, running
   headers and page numbers left out, hyphenated words joined), ready to paste into an AI assistant.
+- **PDF to Word** writes an editable .docx with fonts, sizes, colours, lists, ruled tables, images,
+  figures and web links, built on the same reading-order pass, with no server and no Office install.
 
 ## Tech stack
 
@@ -65,7 +68,7 @@ A few that go further than most online tools:
 | Rendering | pdf.js (`react-pdf`) for previews and thumbnails |
 | OCR | tesseract.js 7, self-hosted under `/ocr-runtime/` |
 | HEIC photos | libheif (`libheif-js`, LGPL-3.0) in a Web Worker, loaded on the first HEIC only, its own unmodified file with its licence next to it |
-| Downloads | `fflate` for ZIP archives |
+| Downloads | `fflate` for ZIP archives and .docx packages |
 | Desktop | Tauri 2 |
 
 ## Getting started

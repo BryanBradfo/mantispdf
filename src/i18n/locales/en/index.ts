@@ -13,6 +13,7 @@ import organize from "./organize";
 import pages from "./pages";
 import pdfToImage from "./pdfToImage";
 import pdfToMarkdown from "./pdfToMarkdown";
+import pdfToWord from "./pdfToWord";
 import removePages from "./removePages";
 import resize from "./resize";
 import rotate from "./rotate";
@@ -54,6 +55,7 @@ export const en = {
   extractPages,
   pdfToImage,
   pdfToMarkdown,
+  pdfToWord,
   imagesToPdf,
   heicToPdf,
   extractImages,

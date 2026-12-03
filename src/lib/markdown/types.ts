@@ -15,6 +15,27 @@ export interface TextPiece {
   width: number;
   /** Font size (em) in page units. */
   size: number;
+  /** pdf.js font id (`fontName` of the text item), when known: the Word export reads weight and style from it. */
+  font?: string;
+  /** Fill colour of the run as `rrggbb`, when known. */
+  color?: string;
+  /** Web address of a link annotation over the run (Word export). */
+  link?: string;
+}
+
+/** Style of a stretch of a line or block: the font id and colour of the pieces it came from. */
+export interface StyleSpan {
+  /** Offsets in the text, end excluded. */
+  start: number;
+  end: number;
+  font?: string;
+  color?: string;
+  /** Font size of the stretch. */
+  size?: number;
+  /** Raised or lowered against the line's baseline (footnote marks, indices). */
+  script?: "super" | "sub";
+  /** Web address the stretch links to. */
+  link?: string;
 }
 
 /** The text of one page. */
@@ -50,12 +71,20 @@ export interface Line {
   softHyphen: boolean;
   /** x of the character at a text offset (for the start of a list item's text). */
   xAt: (offset: number) => number;
+  /** Font and colour of each stretch of `text` (only when the pieces carried them). */
+  runs?: StyleSpan[];
+}
+
+/** What a block keeps of its source for richer outputs (Word): its lines and the style of its text. */
+interface BlockSource {
+  lines?: Line[];
+  runs?: StyleSpan[];
 }
 
 export type Block =
-  | { kind: "heading"; level: 1 | 2 | 3; text: string }
-  | { kind: "paragraph"; text: string }
-  | { kind: "item"; ordered: boolean; number: number; depth: number; text: string };
+  | ({ kind: "heading"; level: 1 | 2 | 3; text: string } & BlockSource)
+  | ({ kind: "paragraph"; text: string } & BlockSource)
+  | ({ kind: "item"; ordered: boolean; number: number; depth: number; text: string } & BlockSource);
 
 export interface Conversion {
   blocks: Block[];

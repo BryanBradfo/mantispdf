@@ -9,6 +9,9 @@ interface TextItemLike {
   /** Advance of the whole string in user space units. */
   width: number;
   height?: number;
+  fontName?: string;
+  /** Set by the Word export's page reader (`rrggbb`), not by pdf.js. */
+  color?: string;
 }
 
 const isTextItem = (item: object): item is TextItemLike => "str" in item && "transform" in item;
@@ -37,7 +40,10 @@ export function pageTextFromItems(items: ReadonlyArray<object>, geometry: PageGe
     const [x0, y0] = toVisible(geometry, e, f);
     const [x1, y1] = toVisible(geometry, e + a / along, f + b / along);
     if (x1 - x0 < 0.9 || Math.abs(y1 - y0) > 0.2) continue;
-    pieces.push({ str: item.str, x: x0, y: height - y0, width: item.width, size });
+    const piece: TextPiece = { str: item.str, x: x0, y: height - y0, width: item.width, size };
+    if (item.fontName) piece.font = item.fontName;
+    if (item.color) piece.color = item.color;
+    pieces.push(piece);
   }
   return { width, height, pieces };
 }

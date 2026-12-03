@@ -30,6 +30,7 @@ const FillFormPage = lazy(PAGE_LOADERS["/fill-form"]);
 const RedactPage = lazy(PAGE_LOADERS["/redact"]);
 const OcrPage = lazy(PAGE_LOADERS["/ocr"]);
 const ComparePage = lazy(PAGE_LOADERS["/compare"]);
+const PdfToWordPage = lazy(PAGE_LOADERS["/pdf-to-word"]);
 const PdfToMarkdownPage = lazy(PAGE_LOADERS["/pdf-to-markdown"]);
 const ImagesToPdfPage = lazy(PAGE_LOADERS["/images-to-pdf"]);
 const HeicToPdfPage = lazy(PAGE_LOADERS["/heic-to-pdf"]);
@@ -94,6 +95,7 @@ export const APP_ROUTES: readonly AppRoute[] = [
   { path: "/crop", element: <CropPdfPage /> },
   { path: "/resize", element: <ResizePdfPage /> },
   { path: "/n-up", element: <NupPdfPage /> },
+  { path: "/pdf-to-word", element: <PdfToWordPage /> },
   { path: "/pdf-to-markdown", element: <PdfToMarkdownPage /> },
   { path: "/images-to-pdf", element: <ImagesToPdfPage /> },
   { path: "/jpg-to-pdf", element: <Navigate to="/images-to-pdf" replace /> },

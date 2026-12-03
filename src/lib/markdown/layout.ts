@@ -1,5 +1,5 @@
 import { SOFT_HYPHEN, mergeSpacingDiacritics, normalizeRun, stripSoftHyphens } from "./normalize";
-import type { Column, Line, PageText, TextPiece } from "./types";
+import type { Column, Line, PageText, StyleSpan, TextPiece } from "./types";
 
 /** Pieces whose baselines are closer than this (x font size) share a line. */
 export const BASELINE_TOLERANCE = 0.5;
@@ -62,6 +62,9 @@ function cleanPieces(page: PageText): Piece[] {
     }
     const width = Math.max(0, p.width);
     const piece: Piece = { str, x: p.x, y: p.y, width, size: p.size, x1: p.x + width, shy, spaceBefore: false };
+    if (p.font) piece.font = p.font;
+    if (p.color) piece.color = p.color;
+    if (p.link) piece.link = p.link;
     piece.spaceBefore = !!space?.prev && sameRun(space, space.prev) && sameRun(space, piece);
     space = null;
     out.push(piece);
@@ -216,9 +219,9 @@ interface Draft {
 }
 
 /** Join a line's pieces: a space where the gap exceeds 0.25 em and neither side has one already. */
-function joinPieces(pieces: Piece[]): { text: string; softHyphen: boolean; xAt: (offset: number) => number } {
+function joinPieces(pieces: Piece[], baseline?: { y: number; size: number }): { text: string; softHyphen: boolean; xAt: (offset: number) => number; runs?: StyleSpan[] } {
   let text = "";
-  const spans: { start: number; end: number; x0: number; x1: number }[] = [];
+  const spans: (SpanStyle & { x0: number; x1: number })[] = [];
   let prev: Piece | null = null;
   for (const p of pieces) {
     let s = p.str.replace(/ {2,}/g, " ");
@@ -229,7 +232,7 @@ function joinPieces(pieces: Piece[]): { text: string; softHyphen: boolean; xAt: 
     }
     if (text === "" || text.endsWith(" ")) s = s.replace(/^ +/, "");
     if (s) {
-      spans.push({ start: text.length, end: text.length + s.length, x0: p.x, x1: p.x1 });
+      spans.push({ start: text.length, end: text.length + s.length, x0: p.x, x1: p.x1, font: p.font, color: p.color, link: p.link, size: p.size, script: scriptOf(p, baseline) });
       text += s;
     }
     prev = p;
@@ -244,7 +247,46 @@ function joinPieces(pieces: Piece[]): { text: string; softHyphen: boolean; xAt: 
     }
     return last ? last.x1 : 0;
   };
-  return { text: mergeSpacingDiacritics(text.trimEnd()), softHyphen: !!last?.shy, xAt };
+  const joined = mergeSpacingDiacritics(text.trimEnd());
+  return { text: joined, softHyphen: !!last?.shy, xAt, runs: styleRuns(spans, joined.length) };
+}
+
+/** A smaller piece whose baseline sits a fifth of an em or more above (below) the line's. */
+function scriptOf(p: Piece, baseline?: { y: number; size: number }): "super" | "sub" | undefined {
+  if (!baseline || p.size > 0.9 * baseline.size) return undefined;
+  if (baseline.y - p.y > 0.2 * baseline.size) return "super";
+  if (p.y - baseline.y > 0.1 * baseline.size) return "sub";
+  return undefined;
+}
+
+interface SpanStyle {
+  start: number;
+  end: number;
+  font?: string;
+  color?: string;
+  link?: string;
+  size: number;
+  script?: "super" | "sub";
+}
+
+/**
+ * The pieces' styles as runs over the joined text (a space between two pieces goes to the run before
+ * it; neighbours of the same style are merged). None when no piece carried a style. Offsets are those
+ * of the text before diacritics were merged, clipped to the final length.
+ */
+function styleRuns(spans: SpanStyle[], length: number): StyleSpan[] | undefined {
+  if (!spans.some((s) => s.font || s.color || s.link)) return undefined;
+  const runs: StyleSpan[] = [];
+  spans.forEach((s, i) => {
+    const start = i === 0 ? 0 : Math.min(length, s.start);
+    const end = Math.min(length, i + 1 < spans.length ? spans[i + 1].start : length);
+    if (end <= start) return;
+    const prev = runs[runs.length - 1];
+    const size = Math.round(s.size * 2) / 2;
+    if (prev && prev.font === s.font && prev.color === s.color && prev.link === s.link && prev.size === size && prev.script === s.script) prev.end = end;
+    else runs.push({ start, end, font: s.font, color: s.color, size, ...(s.script ? { script: s.script } : {}), ...(s.link ? { link: s.link } : {}) });
+  });
+  return runs;
 }
 
 /** The font size carrying most characters, and the baseline of its first piece. */
@@ -324,14 +366,16 @@ export function pageLines(page: PageText, pageIndex: number): Line[] {
   };
   const lines: Line[] = [];
   for (const d of ordered) {
-    const { text, softHyphen, xAt } = joinPieces(d.pieces);
+    const { text, softHyphen, xAt, runs } = joinPieces(d.pieces, dominant(d.pieces));
     if (!text) continue;
     const { size, y } = dominant(d.pieces);
     const x0 = d.pieces[0].x;
     const x1 = Math.max(...d.pieces.map((p) => p.x1));
     const zone = inEdgeZone({ y, size }, page.height);
     const edge = edges[d.column];
-    lines.push({ page: pageIndex, text, x0, x1, y, size, column: d.column, blockLeft: edge.left, blockRight: edge.right, zone, softHyphen, xAt });
+    const line: Line = { page: pageIndex, text, x0, x1, y, size, column: d.column, blockLeft: edge.left, blockRight: edge.right, zone, softHyphen, xAt };
+    if (runs) line.runs = runs;
+    lines.push(line);
   }
   return lines;
 }

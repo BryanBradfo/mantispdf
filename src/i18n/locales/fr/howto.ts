@@ -160,6 +160,18 @@ const howto: Messages<typeof en> = {
   "pdfToImage.q3": "Les pages sont-elles rendues sur un serveur ?",
   "pdfToImage.a3": "Non. Chaque page est rendue sur votre appareil.",
 
+  "pdfToWord.howTo": "Comment convertir un PDF en Word",
+  "pdfToWord.what": "PDF en Word transforme un PDF en document .docx modifiable qui s’ouvre dans Word, LibreOffice et Google Docs. Le texte, les titres, les listes, les tableaux, les images et les liens sont conservés, avec leurs polices, leurs tailles et leurs couleurs. Les équations et les mises en page complexes sont approchées.",
+  "pdfToWord.step1": "Choisissez un fichier PDF, ou déposez-le sur la page. Dans Options, choisissez de garder ou non les sauts de page, les images et les tableaux.",
+  "pdfToWord.step2": "Patientez pendant la lecture de chaque page. Les en-têtes, les pieds de page et les numéros de page répétés sont écartés du texte, et les numéros reviennent en pied de page.",
+  "pdfToWord.step3": "Cliquez sur Télécharger le .docx et ouvrez le document dans votre traitement de texte.",
+  "pdfToWord.q1": "Mon PDF est-il envoyé pour être converti\u00a0?",
+  "pdfToWord.a1": "Non. Le PDF est lu et le document est écrit sur votre appareil, et rien n’est envoyé.",
+  "pdfToWord.q2": "Pourquoi le document ne ressemble-t-il pas exactement au PDF\u00a0?",
+  "pdfToWord.a2": "Un PDF place chaque ligne à un endroit fixe, alors qu’un .docx fait couler le texte en paragraphes pour que vous puissiez le modifier. Les équations, les mises en page en plusieurs colonnes et les dessins complexes sont approchés\u00a0: leur texte est conservé, et les figures deviennent des images.",
+  "pdfToWord.q3": "Pourquoi mon PDF ne donne-t-il aucun texte\u00a0?",
+  "pdfToWord.a3": "Un PDF numérisé contient des images de ses pages, pas du texte. Passez-le d’abord par OCR, puis convertissez le PDF interrogeable obtenu.",
+
   "pdfToMarkdown.howTo": "Comment convertir un PDF en Markdown",
   "pdfToMarkdown.what": "PDF en Markdown transforme le texte d’un PDF en Markdown ou en texte brut, avec ses titres, ses listes et ses paragraphes dans l’ordre de lecture. Les tableaux deviennent des lignes de texte, et les images, les liens, le gras et l’italique ne sont pas repris.",
   "pdfToMarkdown.step1": "Choisissez un fichier PDF, ou déposez-le sur la page.",
