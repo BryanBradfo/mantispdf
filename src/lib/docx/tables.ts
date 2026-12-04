@@ -46,7 +46,7 @@ export function mergeSegments(segs: Segment[], dir: "h" | "v"): Segment[] {
 }
 
 /** Values within `tol` of each other clustered, each cluster its mean. */
-function cluster(values: number[], tol: number): number[] {
+export function cluster(values: number[], tol: number): number[] {
   const v = [...values].sort((a, b) => a - b);
   const groups: number[][] = [];
   for (const x of v) {
@@ -58,9 +58,9 @@ function cluster(values: number[], tol: number): number[] {
 }
 
 /** The point used to place a piece: the middle of its advance, half an x-height above the baseline. */
-const anchor = (p: TextPiece): [number, number] => [p.x + p.width / 2, p.y - 0.3 * p.size];
+export const anchor = (p: TextPiece): [number, number] => [p.x + p.width / 2, p.y - 0.3 * p.size];
 
-const inside = (r: Rect, [x, y]: [number, number], pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
+export const inside = (r: Rect, [x, y]: [number, number], pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
 
 /** Groups of h and v rules that touch each other (union-find). */
 function components(h: Segment[], v: Segment[]): { h: Segment[]; v: Segment[] }[] {
@@ -154,15 +154,20 @@ function openTables(h: Segment[], pieces: TextPiece[], pageHeight: number): Tabl
   return tables;
 }
 
+/** Finds the tables bounded by horizontal rules only (the rules, the page's pieces, the page height). */
+export type OpenTableFinder = (h: Segment[], pieces: TextPiece[], pageHeight: number) => Table[];
+
 /**
  * Tables on a page and the pieces left outside them. Rules that frame most of the page (a border) and
- * one-cell boxes are not tables.
+ * one-cell boxes are not tables. `findOpen` replaces the finder of horizontal-rules-only tables (the
+ * Excel export brings its own).
  */
 export function findTables(
   pieces: TextPiece[],
   segments: Segment[],
   fills: Fill[],
   page: { width: number; height: number },
+  findOpen: OpenTableFinder = openTables,
 ): { tables: Table[]; rest: TextPiece[] } {
   const h = mergeSegments(segments, "h").filter((s) => s.to - s.from < 0.98 * page.width);
   const v = mergeSegments(segments, "v").filter((s) => s.to - s.from < 0.95 * page.height);
@@ -180,7 +185,7 @@ export function findTables(
   }
   // Rules in the header and footer bands (running-head underline, footnote rule) frame no table.
   const body = loneH.filter((r) => r.at > 0.08 * page.height && r.at < 0.92 * page.height);
-  tables.push(...openTables(body, pieces, page.height));
+  tables.push(...findOpen(body, pieces, page.height));
   const taken = new Set(tables.flatMap((t) => t.cells.flatMap((c) => c.pieces)));
   return { tables, rest: pieces.filter((p) => !taken.has(p)) };
 }

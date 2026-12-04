@@ -172,6 +172,18 @@ const howto: Messages<typeof en> = {
   "pdfToWord.q3": "Pourquoi mon PDF ne donne-t-il aucun texte\u00a0?",
   "pdfToWord.a3": "Un PDF numérisé contient des images de ses pages, pas du texte. Passez-le d’abord par OCR, puis convertissez le PDF interrogeable obtenu.",
 
+  "pdfToExcel.howTo": "Comment convertir un PDF en Excel",
+  "pdfToExcel.what": "PDF en Excel récupère les tableaux d’un PDF dans une feuille de calcul .xlsx qui s’ouvre dans Excel, LibreOffice Calc, Numbers et Google Sheets. Les tableaux tracés avec des traits comme ceux faits de texte aligné, relevés bancaires et listes de prix par exemple, sont trouvés, et un tableau qui continue sur la page suivante sort en un seul morceau. Les montants, les pourcentages et les dates deviennent de vraies valeurs calculables.",
+  "pdfToExcel.step1": "Choisissez un fichier PDF, ou déposez-le sur la page. Dans Options, choisissez une feuille par tableau, par page ou pour tout, et de garder ou non le texte hors des tableaux.",
+  "pdfToExcel.step2": "Patientez pendant la lecture de chaque page, puis vérifiez l’aperçu du premier tableau.",
+  "pdfToExcel.step3": "Cliquez sur Télécharger le .xlsx et ouvrez la feuille de calcul, ou téléchargez-la en .csv.",
+  "pdfToExcel.q1": "Mon PDF est-il envoyé pour être converti\u00a0?",
+  "pdfToExcel.a1": "Non. Le PDF est lu et la feuille de calcul est écrite sur votre appareil, et rien n’est envoyé. Vos relevés bancaires et vos factures restent privés.",
+  "pdfToExcel.q2": "Les nombres sont-ils de vrais nombres\u00a0?",
+  "pdfToExcel.a2": "Oui. Les montants comme 1 234,56 ou 1,234.56, les négatifs entre parenthèses, les devises, les pourcentages et les dates deviennent des valeurs au format adapté\u00a0: les sommes et les tris fonctionnent. Le séparateur décimal et l’ordre du jour et du mois sont décidés pour chaque colonne. Les codes comme 00123 et les longs numéros comme un IBAN restent du texte.",
+  "pdfToExcel.q3": "Pourquoi aucun tableau n’a-t-il été trouvé dans mon PDF\u00a0?",
+  "pdfToExcel.a3": "Un PDF numérisé contient des images de ses pages, pas du texte\u00a0: passez-le d’abord par OCR. Sinon, le PDF ne contient peut-être aucune grille de texte\u00a0; vous pouvez tout de même exporter tout son texte dans une feuille de calcul, une ligne par rangée.",
+
   "pdfToMarkdown.howTo": "Comment convertir un PDF en Markdown",
   "pdfToMarkdown.what": "PDF en Markdown transforme le texte d’un PDF en Markdown ou en texte brut, avec ses titres, ses listes et ses paragraphes dans l’ordre de lecture. Les tableaux deviennent des lignes de texte, et les images, les liens, le gras et l’italique ne sont pas repris.",
   "pdfToMarkdown.step1": "Choisissez un fichier PDF, ou déposez-le sur la page.",

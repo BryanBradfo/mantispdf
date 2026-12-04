@@ -46,6 +46,8 @@ const home: Messages<typeof en> = {
   "pdfToImage.desc": "Exportez chaque page du PDF en image PNG ou JPEG.",
   "pdfToWord.title": "PDF en Word",
   "pdfToWord.desc": "Transformez un PDF en document .docx modifiable, avec ses tableaux et ses images.",
+  "pdfToExcel.title": "PDF en Excel",
+  "pdfToExcel.desc": "Récupérez les tableaux d’un PDF dans une feuille .xlsx, avec de vrais nombres et de vraies dates.",
   "pdfToMarkdown.title": "PDF en Markdown",
   "pdfToMarkdown.desc": "Transformez un PDF en Markdown ou en texte brut, prêt pour un assistant IA.",
   "watermark.title": "Filigrane",
