@@ -14,6 +14,7 @@ import pages from "./pages";
 import pdfToImage from "./pdfToImage";
 import pdfToMarkdown from "./pdfToMarkdown";
 import pdfToWord from "./pdfToWord";
+import pdfToExcel from "./pdfToExcel";
 import removePages from "./removePages";
 import resize from "./resize";
 import rotate from "./rotate";
@@ -56,6 +57,7 @@ export const en = {
   pdfToImage,
   pdfToMarkdown,
   pdfToWord,
+  pdfToExcel,
   imagesToPdf,
   heicToPdf,
   extractImages,

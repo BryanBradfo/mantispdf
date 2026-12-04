@@ -176,6 +176,18 @@ export default {
   "pdfToWord.q3": "Why does my PDF give no text?",
   "pdfToWord.a3": "A scanned PDF holds pictures of its pages, not text. Run OCR PDF on it first, then convert the searchable PDF it gives you.",
 
+  "pdfToExcel.howTo": "How to convert a PDF to Excel",
+  "pdfToExcel.what": "PDF to Excel pulls the tables of a PDF into an .xlsx spreadsheet that opens in Excel, LibreOffice Calc, Numbers and Google Sheets. Tables drawn with lines and tables made of aligned text, like bank statements and price lists, are both found, and a table that goes on over a page break comes out whole. Amounts, percentages and dates become real values you can calculate with.",
+  "pdfToExcel.step1": "Choose a PDF file, or drop it on the page. Under Options, choose one sheet per table, per page or for everything, and whether to keep the text outside the tables.",
+  "pdfToExcel.step2": "Wait while each page is read, then check the preview of the first table.",
+  "pdfToExcel.step3": "Click Download .xlsx and open the spreadsheet, or download it as .csv.",
+  "pdfToExcel.q1": "Is my PDF uploaded to convert it?",
+  "pdfToExcel.a1": "No. The PDF is read and the spreadsheet is written on your device, and nothing is sent anywhere. Bank statements and invoices stay private.",
+  "pdfToExcel.q2": "Are the numbers real numbers?",
+  "pdfToExcel.a2": "Yes. Amounts such as 1,234.56 or 1 234,56, negatives in parentheses, currencies, percentages and dates become values with a matching format, so sums and sorting work. The decimal mark and the order of day and month are decided for each column. Codes such as 00123 and long numbers such as an IBAN stay text.",
+  "pdfToExcel.q3": "Why was no table found in my PDF?",
+  "pdfToExcel.a3": "A scanned PDF holds pictures of its pages, not text: run OCR PDF on it first. Otherwise the PDF may hold no grid of text at all; you can still export all of its text to a spreadsheet, one line per row.",
+
   "pdfToMarkdown.howTo": "How to convert a PDF to Markdown",
   "pdfToMarkdown.what": "PDF to Markdown turns the text of a PDF into Markdown or plain text, with its headings, lists and paragraphs in reading order. Tables come out as lines of text, and images, links, bold and italics are left out.",
   "pdfToMarkdown.step1": "Choose a PDF file, or drop it on the page.",

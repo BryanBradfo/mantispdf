@@ -12,7 +12,7 @@
 
 <p align="center"><b><a href="https://mantispdf.bradfo.me/">mantispdf.bradfo.me</a></b></p>
 
-**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 31 tools, from
+**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 32 tools, from
 merging and compressing to editing, filling forms, true redaction, OCR and comparing two PDFs. Every file is processed on
 your device by a Rust engine compiled to WebAssembly. Nothing is uploaded.
 
@@ -35,12 +35,13 @@ The hosted site uses Vercel's cookieless page-view analytics. Your documents are
 | Organize | Optimize and convert | Edit and annotate | Security | Analyze |
 |---|---|---|---|---|
 | Split PDF | PDF to Word (.docx) | Edit PDF (text, images, shapes, drawings) | Encrypt PDF | OCR PDF (searchable scans) |
-| Merge PDF | Compress PDF | Fill PDF form (editable or flattened) | Unlock PDF | Compare PDF (text and overlay) |
-| Organize PDF | PDF to Images | Sign PDF | Redact PDF (true removal) | |
-| Rotate Pages | PDF to Markdown (or plain text) | Watermark PDF | Sanitize PDF | |
-| Remove Pages | Images to PDF | Page Numbers | Remove Metadata | |
-| Extract Pages | HEIC to PDF (iPhone photos) | Header & Footer | Edit Metadata | |
-| | Extract Images | Bates Numbering | | |
+| Merge PDF | PDF to Excel (.xlsx) | Fill PDF form (editable or flattened) | Unlock PDF | Compare PDF (text and overlay) |
+| Organize PDF | Compress PDF | Sign PDF | Redact PDF (true removal) | |
+| Rotate Pages | PDF to Images | Watermark PDF | Sanitize PDF | |
+| Remove Pages | PDF to Markdown (or plain text) | Page Numbers | Remove Metadata | |
+| Extract Pages | Images to PDF | Header & Footer | Edit Metadata | |
+| | HEIC to PDF (iPhone photos) | Bates Numbering | | |
+| | Extract Images | | | |
 | | Crop PDF | | | |
 | | Resize Pages | | | |
 | | N-up Pages | | | |
@@ -58,6 +59,9 @@ A few that go further than most online tools:
   headers and page numbers left out, hyphenated words joined), ready to paste into an AI assistant.
 - **PDF to Word** writes an editable .docx with fonts, sizes, colours, lists, ruled tables, images,
   figures and web links, built on the same reading-order pass, with no server and no Office install.
+- **PDF to Excel** finds tables drawn with lines and tables of aligned text without any line (bank
+  statements, price lists), joins a table that goes on over a page break, and writes real numbers and
+  dates (decimal mark and day order decided per column; codes and IBANs stay text) to an .xlsx or CSV.
 
 ## Tech stack
 
@@ -68,7 +72,7 @@ A few that go further than most online tools:
 | Rendering | pdf.js (`react-pdf`) for previews and thumbnails |
 | OCR | tesseract.js 7, self-hosted under `/ocr-runtime/` |
 | HEIC photos | libheif (`libheif-js`, LGPL-3.0) in a Web Worker, loaded on the first HEIC only, its own unmodified file with its licence next to it |
-| Downloads | `fflate` for ZIP archives and .docx packages |
+| Downloads | `fflate` for ZIP archives, .docx and .xlsx packages |
 | Desktop | Tauri 2 |
 
 ## Getting started

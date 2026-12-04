@@ -9,11 +9,11 @@
       "destination": "/fr/index.html"
     },
     {
-      "source": "/:page(merge|split|organize|rotate|remove-pages|extract-pages|crop|resize|n-up|pdf-to-word|compress|pdf-to-image|pdf-to-markdown|images-to-pdf|heic-to-pdf|extract-images|edit-pdf|fill-form|sign|watermark|page-numbers|header-footer|bates|encrypt|unlock|redact|sanitize|remove-metadata|edit-metadata|ocr|compare|download)",
+      "source": "/:page(merge|split|organize|rotate|remove-pages|extract-pages|crop|resize|n-up|pdf-to-word|pdf-to-excel|compress|pdf-to-image|pdf-to-markdown|images-to-pdf|heic-to-pdf|extract-images|edit-pdf|fill-form|sign|watermark|page-numbers|header-footer|bates|encrypt|unlock|redact|sanitize|remove-metadata|edit-metadata|ocr|compare|download)",
       "destination": "/:page/index.html"
     },
     {
-      "source": "/fr/:page(merge|split|organize|rotate|remove-pages|extract-pages|crop|resize|n-up|pdf-to-word|compress|pdf-to-image|pdf-to-markdown|images-to-pdf|heic-to-pdf|extract-images|edit-pdf|fill-form|sign|watermark|page-numbers|header-footer|bates|encrypt|unlock|redact|sanitize|remove-metadata|edit-metadata|ocr|compare|download)",
+      "source": "/fr/:page(merge|split|organize|rotate|remove-pages|extract-pages|crop|resize|n-up|pdf-to-word|pdf-to-excel|compress|pdf-to-image|pdf-to-markdown|images-to-pdf|heic-to-pdf|extract-images|edit-pdf|fill-form|sign|watermark|page-numbers|header-footer|bates|encrypt|unlock|redact|sanitize|remove-metadata|edit-metadata|ocr|compare|download)",
       "destination": "/fr/:page/index.html"
     },
     {

@@ -45,6 +45,8 @@ export default {
   "pdfToImage.desc": "Export each PDF page as a PNG or JPEG image.",
   "pdfToWord.title": "PDF to Word",
   "pdfToWord.desc": "Turn a PDF into an editable .docx document, with its tables and images.",
+  "pdfToExcel.title": "PDF to Excel",
+  "pdfToExcel.desc": "Pull the tables of a PDF into an .xlsx spreadsheet, with real numbers and dates.",
   "pdfToMarkdown.title": "PDF to Markdown",
   "pdfToMarkdown.desc": "Turn a PDF into clean Markdown or plain text, ready for an AI assistant.",
   "watermark.title": "Watermark PDF",
