@@ -250,7 +250,7 @@ export default function ExtractImagesPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={start} error={error} />
+          <DropZone engineReady={worker.ready} onFile={start} error={error} />
         </div>
       )}
 

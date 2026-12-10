@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
+import { ChevronDown, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { Link, useT } from "../../i18n";
 import { MantisHead } from "../brand/MantisHead";
@@ -9,6 +9,8 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import ToolsMenu from "./ToolsMenu";
 import { useTheme } from "../../hooks/useTheme";
 import { focusRing } from "../../styles/ui";
+import SearchDialog from "../search/SearchDialog";
+import { isMacLike, isSearchOpen, isSearchShortcut, openSearch, closeSearch } from "../../lib/searchDialog";
 
 const GITHUB_URL = "https://github.com/BryanBradfo/mantispdf";
 
@@ -53,6 +55,50 @@ export default function Header() {
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [menuOpen, closeMenu]);
+
+  // Ctrl+K / Cmd+K anywhere, or "/" outside text fields, opens the tool search (again: closes it).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isSearchShortcut(e)) return;
+      if (e.key === "/" && isSearchOpen()) return;
+      e.preventDefault();
+      if (isSearchOpen()) closeSearch();
+      else {
+        setMenuOpen(false);
+        openSearch();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const [mac, setMac] = useState(false);
+  useEffect(() => setMac(isMacLike()), []);
+  const shortcut = mac ? t("searchShortcutMac") : t("searchShortcutCtrl");
+
+  const search = (withText: boolean) => (
+    <button
+      type="button"
+      onClick={() => {
+        setMenuOpen(false);
+        openSearch();
+      }}
+      aria-haspopup="dialog"
+      aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
+      aria-label={withText ? undefined : t("searchLabel")}
+      data-testid={withText ? "header-search" : "header-search-icon"}
+      className={withText ? `inline-flex items-center gap-2 py-1 text-ink-2 hover:text-ink ${navText} ${focusRing}` : `flex h-9 w-9 items-center justify-center text-ink-2 hover:text-ink ${focusRing}`}
+    >
+      <Search aria-hidden="true" strokeWidth={1.5} className={withText ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} />
+      {withText && (
+        <>
+          {t("search")}
+          <kbd aria-hidden="true" className="hidden border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase leading-none tracking-[0.08em] text-ink-2 xl:inline">
+            {shortcut}
+          </kbd>
+        </>
+      )}
+    </button>
+  );
 
   const toggleMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
     triggerRef.current = e.currentTarget;
@@ -112,6 +158,8 @@ export default function Header() {
         </Link>
 
         <div className="flex items-center justify-end gap-1 sm:gap-6">
+          <span className="hidden lg:inline-flex">{search(true)}</span>
+          <span className="hidden sm:inline-flex lg:hidden">{search(false)}</span>
           <span className="hidden sm:inline-flex">{github}</span>
           <span className="hidden sm:flex">
             <LanguageSwitcher />
@@ -155,6 +203,7 @@ export default function Header() {
           mobileExtras={
             <>
               <span className="flex items-center gap-6 sm:hidden">
+                {search(true)}
                 <LanguageSwitcher />
                 {github}
               </span>
@@ -163,6 +212,7 @@ export default function Header() {
           }
         />
       )}
+      <SearchDialog />
     </header>
   );
 }

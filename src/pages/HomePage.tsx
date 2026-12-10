@@ -3,6 +3,8 @@ import MetaItems from "../components/common/MetaItems";
 import { ArrowDown, Download, Sparkles } from "lucide-react";
 import DesktopBand from "../components/home/DesktopBand";
 import ToolGrid from "../components/home/ToolGrid";
+import ToolShortcuts from "../components/home/ToolShortcuts";
+import UniversalDrop from "../components/home/UniversalDrop";
 import HomeFaq from "../components/guide/HomeFaq";
 import { PageSEO } from "../components/seo/PageSEO";
 import { homeJsonLd } from "../seo/structuredData";
@@ -62,9 +64,12 @@ export default function HomePage() {
                 </Link>
               )}
             </div>
+            <div className="mt-10">
+              <UniversalDrop />
+            </div>
           </div>
           {/* The drawing is cut on its right and bottom edges: it sits flush in a hairline plate. */}
-          <figure className="relative mx-auto aspect-[7/8] w-full max-w-[26rem] overflow-hidden border border-line sm:max-w-[30rem] lg:col-span-5 lg:mr-0 lg:max-w-none">
+          <figure className="relative mx-auto aspect-[7/8] w-full max-w-[26rem] overflow-hidden border border-line sm:max-w-[30rem] lg:sticky lg:top-8 lg:col-span-5 lg:mr-0 lg:max-w-none lg:self-start">
             <MantisMark className="absolute bottom-0 right-0 h-[90%] w-auto text-ink" />
             <figcaption className="eyebrow absolute left-4 top-4 sm:left-5 sm:top-5">{t("heroFigure")}</figcaption>
           </figure>
@@ -72,6 +77,9 @@ export default function HomePage() {
 
         {/* Hidden in the desktop app (it checks isTauri itself). */}
         <DesktopBand />
+
+        {/* Pinned and recent tools: client-only (empty on the server and in the prerendered HTML). */}
+        <ToolShortcuts />
 
         <div id="tools" className="scroll-mt-4 pb-24">
           <ToolGrid />

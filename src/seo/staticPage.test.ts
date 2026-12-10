@@ -92,7 +92,7 @@ describe("renderPage for the home and /download", () => {
     const d = doc(renderPage(SHELL, en, "en", "/"));
     expect(d.querySelector("#root h1")?.textContent).toBe(en.home.heading);
     expect(d.querySelectorAll("#root nav li")).toHaveLength(TOOLS.length);
-    expect(d.querySelectorAll("#root details")).toHaveLength(5);
+    expect(d.querySelectorAll("#root details")).toHaveLength(6);
   });
 
   it("download: the installers", () => {

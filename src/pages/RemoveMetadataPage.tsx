@@ -26,7 +26,7 @@ export default function RemoveMetadataPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={(f) => void pick(f)} error={error} />
+          <DropZone engineReady={worker.ready} onFile={(f) => void pick(f)} error={error} />
         </div>
       )}
 

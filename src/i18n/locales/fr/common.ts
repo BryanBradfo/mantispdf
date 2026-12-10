@@ -214,6 +214,15 @@ const common: Messages<typeof en> = {
   // Polices Unicode (Modifier un PDF, Remplir un formulaire)
   noFontChars: "Aucune police ne peut afficher ces caractères\u00a0: {chars}",
   usesFontFor: "Utilise {family} pour ces caractères",
+  search: "Rechercher",
+  searchLabel: "Rechercher un outil",
+  searchShortcutCtrl: "Ctrl K",
+  searchShortcutMac: "⌘K",
+  handoffFailed: "Les fichiers de l’accueil n’ont pas pu être ouverts, choisissez-les à nouveau.",
+  handoffFirstOnly: {
+    one: "Cet outil ouvre un fichier à la fois\u00a0: {name} est ouvert, {count}\u00a0autre fichier a été écarté.",
+    other: "Cet outil ouvre un fichier à la fois\u00a0: {name} est ouvert, {count}\u00a0autres fichiers ont été écartés.",
+  },
 };
 
 export default common;

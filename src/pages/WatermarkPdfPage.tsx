@@ -105,7 +105,7 @@ export default function WatermarkPdfPage() {
 
       {!file && (
         <div className="mt-8">
-          <DropZone onFile={handleFile} error={uploadError} />
+          <DropZone engineReady={worker.ready} onFile={handleFile} error={uploadError} />
         </div>
       )}
 

@@ -232,4 +232,14 @@ export default {
   // Unicode fonts (Edit PDF, Fill form)
   noFontChars: "No font can show these characters: {chars}",
   usesFontFor: "Uses {family} for these characters",
+  search: "Search",
+  searchLabel: "Search tools",
+  searchShortcutCtrl: "Ctrl K",
+  searchShortcutMac: "⌘K",
+  // Files handed over from the home page's drop zone
+  handoffFailed: "The files from the home page could not be opened, choose them again.",
+  handoffFirstOnly: {
+    one: "This tool opens one file at a time: {name} is open, {count} other file was left out.",
+    other: "This tool opens one file at a time: {name} is open, {count} other files were left out.",
+  },
 } as const satisfies Namespace;

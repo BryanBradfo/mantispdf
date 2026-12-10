@@ -40,7 +40,7 @@ export default function UnlockPdfPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={(f) => { setPassword(""); void pick(f); }} error={error} />
+          <DropZone engineReady={worker.ready} onFile={(f) => { setPassword(""); void pick(f); }} error={error} />
         </div>
       )}
 

@@ -41,6 +41,7 @@ import removeMetadata from "./removeMetadata";
 import editMetadata from "./editMetadata";
 import download from "./download";
 import howto from "./howto";
+import search from "./search";
 
 /** French, loaded as its own chunk when a `/fr` page is first rendered (or preloaded). */
 const fr: Dictionary<EnDictionary> = {
@@ -85,6 +86,7 @@ const fr: Dictionary<EnDictionary> = {
   compare,
   download,
   howto,
+  search,
 };
 
 export default fr;

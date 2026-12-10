@@ -53,7 +53,7 @@ export default function OrganizePdfPage() {
       <ErrorAlert error={worker.initProblem} className="mt-6" />
 
       <div className="mt-8">
-        <DropZone compact={state.items.length > 0} multiple onFiles={addFiles} error={state.uploadError} />
+        <DropZone engineReady={worker.ready} compact={state.items.length > 0} multiple onFiles={addFiles} error={state.uploadError} />
       </div>
       {loading && <LoadingRow label={tc("loadingPdf")} className="mt-6" />}
 

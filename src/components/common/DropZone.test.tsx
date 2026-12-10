@@ -147,9 +147,9 @@ describe("drop anywhere on the page", () => {
     expect(onFile).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "c.pdf" }));
   });
 
-  it("is off while the engine is not ready, and when no zone is mounted", async () => {
+  it("stays on while the engine is not ready (drops are held), and is off when no zone is mounted", async () => {
     await render(<DropZone onFile={() => {}} error={null} engineReady={false} />);
-    expect(overlay()).toBeNull();
+    expect(overlay()).not.toBeNull();
     act(() => root!.unmount());
     root = null;
     expect(overlay()).toBeNull();

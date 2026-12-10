@@ -93,7 +93,7 @@ export default function SignPdfPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={(f) => { setPage(1); setRect(null); void pick(f); }} error={error} />
+          <DropZone engineReady={worker.ready} onFile={(f) => { setPage(1); setRect(null); void pick(f); }} error={error} />
         </div>
       )}
 

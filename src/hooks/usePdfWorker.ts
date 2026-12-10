@@ -16,6 +16,7 @@ import type { PageStatusWire, RedactJobWire, RedactRectWire, RedactResultWire, S
 import type { RedactSearchResultWire } from "../lib/redact/searchWire";
 import { PdfWorkerClient } from "../lib/workerClient";
 import { normalizeTypographicSpaces } from "../lib/pdfText";
+import { reportEngineFailure } from "../lib/handoff";
 
 export interface SanitizeReport {
   linksKept: number;
@@ -166,6 +167,12 @@ export function usePdfWorker() {
   const setFlag = useCallback((flag: BusyFlag, value: boolean) => {
     setState((s) => ({ ...s, [flag]: value }));
   }, []);
+
+  // An engine that cannot start cannot open files handed over from the home page.
+  const failedToStart = state.initError !== null && !state.ready;
+  useEffect(() => {
+    if (failedToStart) reportEngineFailure();
+  }, [failedToStart]);
 
   useEffect(() => {
     const worker = new Worker(new URL("../workers/pdf.worker.ts", import.meta.url), { type: "module" });

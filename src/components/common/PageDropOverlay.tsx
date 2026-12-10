@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { useT } from "../../i18n";
 import { PAGE_ICONS } from "../../lib/pixelIcons";
 import PixelIcon from "../brand/PixelIcon";
-import { dragHasFiles, pageDragActive, setPageDragActive, subscribePageDrop } from "./pageDrop";
+import { dragHasFiles, filesFromClipboard, pageDragActive, setPageDragActive, subscribePageDrop } from "./pageDrop";
+import { isEditableTarget } from "../../lib/searchDialog";
 
 interface Props {
   /** Files dropped anywhere on the page (but not on another zone, which takes its own drop). */
@@ -13,8 +14,9 @@ interface Props {
 }
 
 /**
- * While files are dragged over the window, a full-page "Drop to open" layer; a drop anywhere hands
- * the files to `onFiles`. Drags without files (text, links, in-page cards) are ignored. Rendered by
+ * While files are dragged over the window, a full-page "Drop to open" layer; a drop anywhere (or a
+ * paste of files outside text fields) hands the files to `onFiles`. Drags without files (text,
+ * links, in-page cards) are ignored. Rendered by
  * the drop zone that leads (see `pageDrop.ts`), so the window listeners exist once; the drag state
  * is shared through `pageDrop.ts` so every zone can show it.
  */
@@ -61,13 +63,23 @@ export default function PageDropOverlay({ onFiles, overlay }: Props) {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") hide();
     };
+    // Ctrl+V with files in the clipboard (a screenshot, a copied PDF) is a drop, unless typing in a field.
+    const paste = (e: ClipboardEvent) => {
+      if (e.defaultPrevented || isEditableTarget(e.target) || isEditableTarget(document.activeElement)) return;
+      const files = filesFromClipboard(e.clipboardData);
+      if (files.length === 0) return;
+      e.preventDefault();
+      onFilesRef.current(files);
+    };
     window.addEventListener("dragenter", enter);
     window.addEventListener("dragover", over);
     window.addEventListener("dragleave", leave);
     window.addEventListener("drop", drop);
     window.addEventListener("dragend", hide);
     window.addEventListener("keydown", key);
+    window.addEventListener("paste", paste);
     return () => {
+      window.removeEventListener("paste", paste);
       window.removeEventListener("dragenter", enter);
       window.removeEventListener("dragover", over);
       window.removeEventListener("dragleave", leave);

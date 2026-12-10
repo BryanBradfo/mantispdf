@@ -400,6 +400,7 @@ export default function ComparePage() {
           onFile={(f) => void pick(0, f)}
           onRemove={() => remove(0)}
           testId="compare-slot-a"
+          handoffSlot={0}
         />
         <div className="flex items-center justify-center sm:pt-6">
           <button type="button" onClick={swap} disabled={!anyFile} aria-label={t("swapLabel")} title={t("swapLabel")} className={`${secondaryButton} gap-2 !px-4`}>
@@ -417,6 +418,7 @@ export default function ComparePage() {
           onFile={(f) => void pick(1, f)}
           onRemove={() => remove(1)}
           testId="compare-slot-b"
+          handoffSlot={1}
         />
       </div>
 

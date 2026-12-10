@@ -67,3 +67,29 @@ export function pageDropLeader(): PageDropTarget | null {
 export function dragHasFiles(e: DragEvent): boolean {
   return Array.from(e.dataTransfer?.types ?? []).includes("Files");
 }
+
+let pastedCount = 0;
+
+const PASTE_EXT: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/bmp": "bmp" };
+
+/**
+ * The files of a paste (a copied file, a screenshot). An image without a real name (browsers call a
+ * pasted bitmap "image.png" or give none) becomes "pasted-image-<n>.<ext>", numbered per page load.
+ */
+export function filesFromClipboard(data: DataTransfer | null): File[] {
+  if (!data) return [];
+  let files = Array.from(data.files ?? []);
+  if (files.length === 0) {
+    files = Array.from(data.items ?? [])
+      .filter((item) => item.kind === "file")
+      .map((item) => item.getAsFile())
+      .filter((f): f is File => f !== null);
+  }
+  return files.map((file) => {
+    const ext = PASTE_EXT[file.type];
+    const unnamed = !file.name || /^image\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name);
+    if (!ext || !unnamed) return file;
+    pastedCount += 1;
+    return new File([file], `pasted-image-${pastedCount}.${ext}`, { type: file.type, lastModified: file.lastModified });
+  });
+}

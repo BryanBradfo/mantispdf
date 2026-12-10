@@ -22,10 +22,12 @@ interface Props {
   onFile: (file: File) => void;
   onRemove: () => void;
   testId: string;
+  /** Which file handed over from the home page this slot takes (0 = Original, 1 = Modified). */
+  handoffSlot: number;
 }
 
 /** One input of the comparison: a drop zone, then the chosen file with its page count and a remove button. */
-export default function FileSlot({ marker, label, removeLabel, slot, engineReady, maxMb, onFile, onRemove, testId }: Props) {
+export default function FileSlot({ marker, label, removeLabel, slot, engineReady, maxMb, onFile, onRemove, testId, handoffSlot }: Props) {
   const t = useT("compare");
   const locale = useLocale();
   return (
@@ -36,7 +38,7 @@ export default function FileSlot({ marker, label, removeLabel, slot, engineReady
         <span>{label}</span>
       </p>
       {slot.kind === "empty" ? (
-        <DropZone onFile={onFile} error={slot.error} engineReady={engineReady} maxMb={maxMb} />
+        <DropZone onFile={onFile} error={slot.error} engineReady={engineReady} maxMb={maxMb} handoffSlot={handoffSlot} />
       ) : (
         <div className="flex flex-1 flex-col justify-between gap-6 border border-line bg-surface p-5">
           <div className="flex items-start justify-between gap-4">
