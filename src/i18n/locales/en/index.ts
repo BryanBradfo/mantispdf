@@ -40,6 +40,7 @@ import editMetadata from "./editMetadata";
 import download from "./download";
 import howto from "./howto";
 import search from "./search";
+import workflows from "./workflows";
 
 /** The English dictionary, bundled with the app. Add a namespace here, then in every locale. */
 export const en = {
@@ -85,6 +86,7 @@ export const en = {
   download,
   howto,
   search,
+  workflows,
 };
 
 export type EnDictionary = typeof en;

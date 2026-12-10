@@ -160,10 +160,52 @@ export function downloadJsonLd(dict: AppDictionary, locale: Locale): JsonLd {
   ]);
 }
 
+/** /workflows: a WebApplication, its HowTo, FAQ and breadcrumb (Home > Workflows). */
+export function workflowsJsonLd(dict: AppDictionary, locale: Locale): JsonLd {
+  const page = url("/workflows", locale);
+  const home = url("/", locale);
+  const guide = toolGuide(dict, "workflows");
+  const name = message(dict, "workflows", "heading") ?? "Workflows";
+  return graph([
+    {
+      "@type": "WebApplication",
+      "@id": `${page}#app`,
+      name,
+      url: page,
+      description: message(dict, "workflows", "seoDescription") ?? "",
+      inLanguage: locale,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web, Windows, macOS, Linux",
+      browserRequirements: "Requires JavaScript and WebAssembly",
+      isAccessibleForFree: true,
+      offers: FREE,
+      publisher: { "@id": ORG_ID },
+    },
+    {
+      "@type": "HowTo",
+      "@id": `${page}#howto`,
+      name: guide.howTo,
+      description: guide.what,
+      inLanguage: locale,
+      step: guide.steps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, name: text, text, url: `${page}#step-${i + 1}` })),
+    },
+    faqPage(`${page}#faq`, guide.faq, locale),
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${page}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: message(dict, "howto", "home") ?? "MantisPDF", item: home },
+        { "@type": "ListItem", position: 2, name, item: page },
+      ],
+    },
+  ]);
+}
+
 /** The JSON-LD of any indexable page, by its English path (`/`, `/merge`, `/download`). */
 export function pageJsonLd(dict: AppDictionary, locale: Locale, path: string): JsonLd {
   if (path === "/") return homeJsonLd(dict, locale);
   if (path === "/download") return downloadJsonLd(dict, locale);
+  if (path === "/workflows") return workflowsJsonLd(dict, locale);
   const tool = TOOLS.find((t) => t.href === path);
   if (!tool) throw new Error(`No structured data for ${path}`);
   return toolJsonLd(dict, locale, tool.id);

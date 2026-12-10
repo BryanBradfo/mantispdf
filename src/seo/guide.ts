@@ -40,8 +40,11 @@ function numbered(dict: AppDictionary, prefix: string): number[] {
   return found;
 }
 
-/** The "How it works" content of a tool: title, what it does, steps and FAQ. */
-export function toolGuide(dict: AppDictionary, id: ToolId): ToolGuideContent {
+/** Pages with a "How it works" guide: every tool, and the Workflows page. */
+export type GuideId = ToolId | "workflows";
+
+/** The "How it works" content of a tool (or the Workflows page): title, what it does, steps and FAQ. */
+export function toolGuide(dict: AppDictionary, id: GuideId): ToolGuideContent {
   return {
     howTo: required(dict, "howto", `${id}.howTo`),
     what: required(dict, "howto", `${id}.what`),

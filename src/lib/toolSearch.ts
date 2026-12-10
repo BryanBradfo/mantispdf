@@ -6,8 +6,8 @@ import type { ToolId } from "./tools";
  * a title, then starts a word of a title, then starts a keyword, then its letters appear in order in a
  * title. Ties keep the tool table order.
  */
-export interface SearchEntry {
-  id: ToolId;
+export interface SearchEntry<Id extends string = ToolId> {
+  id: Id;
   titles: readonly string[];
   /** Space-separated keyword lists (one per language). */
   keywords: readonly string[];
@@ -29,7 +29,7 @@ function isSubsequence(needle: string, hay: string): boolean {
 export const RANK = { titlePrefix: 4, wordPrefix: 3, keyword: 2, subsequence: 1 } as const;
 
 /** How well `entry` matches `query` (higher is better), or 0 for no match. An empty query matches nothing. */
-export function scoreTool(entry: SearchEntry, query: string): number {
+export function scoreTool(entry: SearchEntry<string>, query: string): number {
   const q = normalize(query);
   if (!q) return 0;
   const tokens = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -45,8 +45,8 @@ export function scoreTool(entry: SearchEntry, query: string): number {
   return 0;
 }
 
-/** The matching tool ids, best first (ties in table order). */
-export function searchTools(entries: readonly SearchEntry[], query: string): ToolId[] {
+/** The matching ids (tools, or the workflows' entries), best first (ties in table order). */
+export function searchTools<Id extends string = ToolId>(entries: readonly SearchEntry<Id>[], query: string): Id[] {
   return entries
     .map((e, i) => ({ id: e.id, i, s: scoreTool(e, query) }))
     .filter((r) => r.s > 0)

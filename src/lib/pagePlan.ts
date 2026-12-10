@@ -54,3 +54,14 @@ export function formatPageRanges(pages: readonly number[]): string {
   }
   return parts.join(", ");
 }
+
+/**
+ * The plan of a single document (source 0) without the 1-based `removed` pages: what Remove pages
+ * builds when those pages are selected (every other page kept, in order, unrotated).
+ */
+export function keepPagesPlan(total: number, removed: readonly number[]): PlanEntry[] {
+  const drop = new Set(removed);
+  const entries: PlanEntry[] = [];
+  for (let page = 1; page <= total; page++) if (!drop.has(page)) entries.push({ kind: "page", src: 0, page, rotate: 0 });
+  return entries;
+}

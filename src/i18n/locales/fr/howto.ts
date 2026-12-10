@@ -426,6 +426,19 @@ const howto: Messages<typeof en> = {
   "compare.a2": "Jusqu’à 64 Mo et 500 pages par document.",
   "compare.q3": "Les deux fichiers restent-ils privés ?",
   "compare.a3": "Oui. Les deux documents sont comparés sur votre appareil et rien n’est envoyé.",
+
+  "workflows.howTo": "Comment enchaîner plusieurs outils PDF en une fois",
+  "workflows.what": "Les enchaînements appliquent plusieurs outils PDF l’un après l’autre aux mêmes fichiers : choisissez un enchaînement prêt à l’emploi ou composez le vôtre, déposez les fichiers une fois et téléchargez le résultat une fois.",
+  "workflows.step1": "Choisissez un enchaînement prêt à l’emploi, un enchaînement enregistré, ou Personnalisé pour composer le vôtre, jusqu’à 8 étapes.",
+  "workflows.step2": "Vérifiez les réglages de chaque étape ; saisissez les mots de passe ou les mots dont une étape a besoin.",
+  "workflows.step3": "Déposez les PDF ou les images, puis lancez l’enchaînement et suivez chaque étape.",
+  "workflows.step4": "Téléchargez le résultat, ou relancez le même enchaînement sur d’autres fichiers.",
+  "workflows.q1": "Un enchaînement donne-t-il le même résultat que les outils un par un ?",
+  "workflows.a1": "Oui. Chaque étape appelle le même moteur avec les mêmes réglages que l’outil sur sa propre page : le résultat est le même qu’avec les outils l’un après l’autre.",
+  "workflows.q2": "Que garde un enchaînement enregistré ?",
+  "workflows.a2": "Seulement son nom, ses étapes et leurs réglages, dans ce navigateur. Les fichiers et les mots de passe ne sont jamais enregistrés : vous saisissez le mot de passe à chaque lancement.",
+  "workflows.q3": "Mes fichiers sont-ils envoyés pendant un enchaînement ?",
+  "workflows.a3": "Non. Chaque étape s’exécute sur votre appareil, dans votre navigateur ou l’application de bureau. Rien n’est envoyé à un serveur.",
 };
 
 export default howto;

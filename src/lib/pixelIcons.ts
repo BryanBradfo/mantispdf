@@ -597,6 +597,7 @@ export const PIXEL_ICONS: Record<ToolId, PixelGlyph> = {
  * `mac`, `windows`, `linux` (home desktop band): an apple with a leaf and a bite, a four-pane window,
  * a Tux-like penguin (eyes, beak, belly, flippers, flat feet).
  * `fileUp` (drop zones, drop overlay): the dog-eared page with an up arrow (open chevron) inside.
+ * `workflows` (the Workflows page, header, home band): three step nodes joined in a column, each with its line.
  */
 export const PAGE_ICONS = {
   fileUp: [
@@ -615,6 +616,24 @@ export const PAGE_ICONS = {
     "..#....#.....#..",
     "..#..........#..",
     "..############..",
+    "................",
+  ],
+  workflows: [
+    "................",
+    ".###............",
+    ".#.#..#########.",
+    ".###............",
+    "..#.............",
+    "..#.............",
+    ".###............",
+    ".#.#..######....",
+    ".###............",
+    "..#.............",
+    "..#.............",
+    ".###............",
+    ".#.#..#########.",
+    ".###............",
+    "................",
     "................",
   ],
   download: [

@@ -1,5 +1,8 @@
 import type { ToolId } from "./tools";
 
+/** Who files can be handed to: a tool page, or the Workflows page. */
+export type HandoffTarget = ToolId | "workflows";
+
 /**
  * Files chosen on the home page, handed to the tool the person opens next. IN MEMORY ONLY: a
  * module-level slot (never storage, never the URL), taken once by the tool's drop zone.
@@ -12,7 +15,7 @@ import type { ToolId } from "./tools";
 export const HANDOFF_TTL_MS = 60_000;
 
 interface Pending {
-  tool: ToolId;
+  tool: HandoffTarget;
   files: File[];
   at: number;
   /** A tool page holds it: no expiry. */
@@ -42,7 +45,7 @@ function live(now: number): Pending | null {
 }
 
 /** Hands `files` to `tool` (replacing any earlier handoff). */
-export function setHandoff(tool: ToolId, files: readonly File[], now = Date.now()): void {
+export function setHandoff(tool: HandoffTarget, files: readonly File[], now = Date.now()): void {
   clearHandoff();
   if (files.length === 0) return;
   pending = { tool, files: [...files], at: now, claimed: false, taken: new Set() };
@@ -52,7 +55,7 @@ export function setHandoff(tool: ToolId, files: readonly File[], now = Date.now(
 }
 
 /** The tool page mounted: it holds the handoff until it takes the files or unmounts. True when there is one. */
-export function claimHandoff(tool: ToolId, now = Date.now()): boolean {
+export function claimHandoff(tool: HandoffTarget, now = Date.now()): boolean {
   const p = live(now);
   if (!p || p.tool !== tool) return false;
   p.claimed = true;
@@ -64,7 +67,7 @@ export function claimHandoff(tool: ToolId, now = Date.now()): boolean {
  * The tool page unmounted: its claimed handoff is dropped. Deferred by a tick, so a remount of the
  * same page (React StrictMode in development) claims it again first.
  */
-export function releaseHandoff(tool: ToolId): void {
+export function releaseHandoff(tool: HandoffTarget): void {
   if (!pending || pending.tool !== tool || !pending.claimed) return;
   if (release !== null) clearTimeout(release);
   release = setTimeout(() => {
@@ -77,7 +80,7 @@ export function releaseHandoff(tool: ToolId): void {
  * The files waiting for `tool`, or null. Without `slot`, every file, and the handoff is cleared.
  * With `slot`, only that file (null when there is none); cleared once every file has been taken.
  */
-export function takeHandoff(tool: ToolId, slot?: number, now = Date.now()): File[] | null {
+export function takeHandoff(tool: HandoffTarget, slot?: number, now = Date.now()): File[] | null {
   const p = live(now);
   if (!p || p.tool !== tool) return null;
   if (slot === undefined) {
@@ -92,7 +95,7 @@ export function takeHandoff(tool: ToolId, slot?: number, now = Date.now()): File
 }
 
 /** True while files (or, with `slot`, that file) wait for `tool`. Never exposes file data. */
-export function hasHandoff(tool: ToolId, slot?: number, now = Date.now()): boolean {
+export function hasHandoff(tool: HandoffTarget, slot?: number, now = Date.now()): boolean {
   const p = live(now);
   if (!p || p.tool !== tool) return false;
   return slot === undefined || (slot < p.files.length && !p.taken.has(slot));

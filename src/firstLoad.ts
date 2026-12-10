@@ -38,6 +38,7 @@ export const PAGE_LOADERS: Record<string, () => Promise<PageModule>> = {
   "/images-to-pdf": () => import("./pages/ImagesToPdfPage"),
   "/heic-to-pdf": () => import("./pages/HeicToPdfPage"),
   "/extract-images": () => import("./pages/ExtractImagesPage"),
+  "/workflows": () => import("./pages/WorkflowsPage"),
   "/download": () => import("./pages/DownloadPage"),
 };
 

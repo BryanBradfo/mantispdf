@@ -117,6 +117,20 @@ export default function Header() {
     </a>
   );
 
+  const onWorkflows = /^\/(fr\/)?workflows\/?$/.test(pathname);
+  const workflows = (className: string) => (
+    <Link
+      to="/workflows"
+      // Already on /workflows the route does not change: close the menu here.
+      onClick={() => setMenuOpen(false)}
+      data-testid="header-workflows"
+      aria-current={onWorkflows ? "page" : undefined}
+      className={`${className} items-center py-1 ${navText} ${onWorkflows ? "text-ink" : "text-ink-2 hover:text-ink"} ${focusRing}`}
+    >
+      {t("headerWorkflows")}
+    </Link>
+  );
+
   const download = onDesktop ? null : (
     <Link to="/download" data-testid="header-download" className={boxedButton}>
       {t("headerDownload")}
@@ -135,7 +149,7 @@ export default function Header() {
       className="relative z-40 bg-paper"
     >
       <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:grid-cols-[1fr_auto_1fr] sm:px-8 lg:px-12">
-        <div className="hidden sm:block">
+        <div className="hidden items-center gap-6 sm:flex">
           <button
             type="button"
             onClick={toggleMenu}
@@ -150,6 +164,7 @@ export default function Header() {
               className={`h-3.5 w-3.5 transition-transform duration-150 ${menuOpen ? "rotate-180" : ""}`}
             />
           </button>
+          {workflows("hidden md:inline-flex")}
         </div>
 
         <Link to="/" className={`flex items-center gap-2.5 justify-self-start text-ink sm:justify-self-center ${focusRing}`}>
@@ -199,13 +214,16 @@ export default function Header() {
         <ToolsMenu
           id={menuId}
           onNavigate={() => closeMenu(false)}
-          extrasUntil={download ? "lg" : "sm"}
+          extrasUntil={download ? "lg" : "md"}
           mobileExtras={
             <>
-              <span className="flex items-center gap-6 sm:hidden">
-                {search(true)}
-                <LanguageSwitcher />
-                {github}
+              <span className="flex flex-wrap items-center gap-x-6 gap-y-3 md:hidden">
+                {workflows("inline-flex")}
+                <span className="contents sm:hidden">{search(true)}</span>
+                <span className="contents sm:hidden">
+                  <LanguageSwitcher />
+                  {github}
+                </span>
               </span>
               {download && <span className="ml-auto flex">{download}</span>}
             </>

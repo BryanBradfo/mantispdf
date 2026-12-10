@@ -33,6 +33,8 @@ const home: Messages<typeof en> = {
     other: "{count}\u00a0fichiers sont écartés, ce ne sont ni des PDF ni des images\u00a0: {names}.",
   },
   "drop.unsupported": "Aucun de ces fichiers ne peut être ouvert ici. MantisPDF accepte les fichiers PDF et les images (JPG, PNG, WebP, GIF, BMP, HEIC).",
+  "drop.workflow": "Lancer un enchaînement",
+  "drop.workflowNote": "Plusieurs outils à la suite",
   "drop.needsTwo": "2\u00a0PDF requis",
 
   "desktop.eyebrow": "Application de bureau",

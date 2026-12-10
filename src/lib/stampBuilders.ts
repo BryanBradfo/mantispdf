@@ -132,6 +132,26 @@ export function buildHeaderFooterJob(s: HeaderFooterSettings, ctx: JobContext): 
   return { pages: pagesSpec(ctx.pages, ctx.total), texts, images: [], numberStart: s.numberStart };
 }
 
+export interface BatesSettings {
+  anchor: Anchor;
+  prefix: string;
+  suffix: string;
+  digits: number;
+  style: TextStyle;
+  margin: number;
+}
+
+/** One file's Bates job: every page, numbered from `start` (the next number after the previous file). */
+export function buildBatesJob(s: BatesSettings, start: number): StampJobSpec {
+  return {
+    pages: "all",
+    texts: [textSpec("{bates}", s.anchor, s.style, s.margin)],
+    images: [],
+    numberStart: 1,
+    bates: { prefix: s.prefix, suffix: s.suffix, start, digits: s.digits },
+  };
+}
+
 /**
  * Numbers printed on the first and last selected pages, as the engine computes them:
  * {n} = numberStart + (page - first selected page), {total} = the number on the last selected page.
