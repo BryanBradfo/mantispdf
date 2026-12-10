@@ -48,6 +48,10 @@ const search: Messages<typeof en> = {
   "kw.editMetadata": "métadonnées titre auteur sujet propriétés",
   "kw.ocr": "numérisé scan reconnaissance texte copier",
   "kw.compare": "comparer différences modifications versions",
+
+  workflows: "Enchaînements",
+  workflowLabel: "Enchaînement",
+  "kw.workflows": "enchaînement enchaîner automatiser lot série étapes recette chaîne",
 };
 
 export default search;

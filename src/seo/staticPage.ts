@@ -12,13 +12,15 @@ import {
   toolPage,
   toolTitle,
   type AppDictionary,
+  type GuideId,
   type QA,
 } from "./guide";
+import { PRESET_IDS, presetStepIds, presetTools } from "../lib/workflows/catalog";
 import { guide as g } from "./guideStyles";
 import { jsonLdScript, pageJsonLd } from "./structuredData";
 
-/** Every indexable page, by English path: home, the tools, the desktop download. Redirects and 404 are not pages. */
-export const PAGE_PATHS: readonly string[] = ["/", ...TOOLS.map((t) => t.href), "/download"];
+/** Every indexable page, by English path: home, the tools, workflows, the desktop download. Redirects and 404 are not pages. */
+export const PAGE_PATHS: readonly string[] = ["/", ...TOOLS.map((t) => t.href), "/workflows", "/download"];
 
 export interface PrerenderedPage {
   /** English path (`/merge`). */
@@ -60,6 +62,9 @@ export function pageMeta(dict: AppDictionary, path: string): { title: string; de
       title: message(dict, "download", "seoTitle") ?? "MantisPDF",
       description: interpolate(message(dict, "download", "seoDescription") ?? "", count),
     };
+  }
+  if (path === "/workflows") {
+    return { title: message(dict, "workflows", "seoTitle") ?? "MantisPDF", description: message(dict, "workflows", "seoDescription") ?? "" };
   }
   const { title, description } = toolPage(dict, toolAt(path));
   return { title, description };
@@ -116,7 +121,7 @@ function faqHtml(faq: QA[]): string {
   return `<div class="${g.faqList}">${items}</div>`;
 }
 
-function guideHtml(dict: AppDictionary, locale: Locale, id: ToolId): string {
+function guideHtml(dict: AppDictionary, locale: Locale, id: GuideId, relatedIds: readonly ToolId[]): string {
   const content = toolGuide(dict, id);
   const steps = content.steps
     .map(
@@ -124,7 +129,7 @@ function guideHtml(dict: AppDictionary, locale: Locale, id: ToolId): string {
         `<li id="step-${i + 1}" class="${g.step}"><span class="${g.stepNumber}">${String(i + 1).padStart(2, "0")}</span><span class="${g.stepText}">${escapeHtml(s)}</span></li>`,
     )
     .join("");
-  const related = relatedTools(id)
+  const related = relatedIds
     .map((other) => `<li class="${g.relatedItem}">${link(toolById(other).href, locale, toolTitle(dict, other), g.relatedLink)}</li>`)
     .join("");
   const text = (key: string) => escapeHtml(message(dict, "howto", key) ?? "");
@@ -191,7 +196,7 @@ function toolBody(dict: AppDictionary, locale: Locale, id: ToolId): string {
     `<p class="eyebrow mt-10">${sectionNumber(section)} / ${sectionName}</p>`,
     `<h1 class="${H1}">${escapeHtml(heading)}</h1>`,
     `<p class="${INTRO}">${escapeHtml(intro)}</p>`,
-    guideHtml(dict, locale, id),
+    guideHtml(dict, locale, id, relatedTools(id)),
     allToolsNav(dict, locale, false),
     `</main>`,
   ].join("");
@@ -216,6 +221,28 @@ function downloadBody(dict: AppDictionary, locale: Locale): string {
   ].join("");
 }
 
+function workflowsBody(dict: AppDictionary, locale: Locale): string {
+  const text = (key: string) => escapeHtml(message(dict, "workflows", key) ?? "");
+  const presets = PRESET_IDS.map((id) => {
+    const steps = presetStepIds(id)
+      .map((s) => escapeHtml(message(dict, "workflows", `step.${s}`) ?? s))
+      .join(", ");
+    return `<li class="py-1"><span class="text-ink">${text(`preset.${id}`)}</span> <span class="text-ink-2">${steps}</span></li>`;
+  }).join("");
+  return [
+    `<main data-prerender-body class="${SHELL}">`,
+    brand(locale),
+    `<p class="eyebrow mt-10">${text("eyebrow")}</p>`,
+    `<h1 class="${H1}">${text("heading")}</h1>`,
+    `<p class="${INTRO}">${text("intro")}</p>`,
+    `<h2 class="eyebrow mt-10">${text("presets")}</h2>`,
+    `<ul class="mt-3 text-sm leading-relaxed">${presets}</ul>`,
+    guideHtml(dict, locale, "workflows", presetTools()),
+    allToolsNav(dict, locale, false),
+    `</main>`,
+  ].join("");
+}
+
 /**
  * The static content of a page, put inside `<div id="root">` (the app replaces it when it mounts). Its
  * `<main data-prerender-body>` is hidden in the desktop app (index.html's inline script and style).
@@ -223,6 +250,7 @@ function downloadBody(dict: AppDictionary, locale: Locale): string {
 export function bodyHtml(dict: AppDictionary, locale: Locale, path: string): string {
   if (path === "/") return homeBody(dict, locale);
   if (path === "/download") return downloadBody(dict, locale);
+  if (path === "/workflows") return workflowsBody(dict, locale);
   return toolBody(dict, locale, toolAt(path));
 }
 

@@ -2,6 +2,7 @@ import { TOOLS } from "../lib/tools";
 import MetaItems from "../components/common/MetaItems";
 import { ArrowDown, Download, Sparkles } from "lucide-react";
 import DesktopBand from "../components/home/DesktopBand";
+import WorkflowsBand from "../components/home/WorkflowsBand";
 import ToolGrid from "../components/home/ToolGrid";
 import ToolShortcuts from "../components/home/ToolShortcuts";
 import UniversalDrop from "../components/home/UniversalDrop";
@@ -74,6 +75,8 @@ export default function HomePage() {
             <figcaption className="eyebrow absolute left-4 top-4 sm:left-5 sm:top-5">{t("heroFigure")}</figcaption>
           </figure>
         </section>
+
+        <WorkflowsBand />
 
         {/* Hidden in the desktop app (it checks isTauri itself). */}
         <DesktopBand />

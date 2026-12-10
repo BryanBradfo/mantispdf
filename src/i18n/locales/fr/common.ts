@@ -139,6 +139,7 @@ const common: Messages<typeof en> = {
   headerTools: "Outils",
   headerMenu: "Menu",
   headerGithub: "GitHub",
+  headerWorkflows: "Enchaînements",
   headerDownload: "Télécharger",
   toolsMenu: "Tous les outils",
   toggleDarkMode: "Activer ou désactiver le mode sombre",

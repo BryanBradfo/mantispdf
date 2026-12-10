@@ -57,3 +57,66 @@ export const mmToPt = (mm: number): number => (mm * PT_PER_IN) / MM_PER_IN;
 export const ptToMm = (pt: number): number => (pt * MM_PER_IN) / PT_PER_IN;
 export const inToPt = (inches: number): number => inches * PT_PER_IN;
 export const ptToIn = (pt: number): number => pt / PT_PER_IN;
+
+/** The Resize tool's starting settings (its page and the workflow step). */
+export const RESIZE_DEFAULTS = { orientation: "auto", mode: "fit", marginMm: 0 } as const satisfies {
+  orientation: Orientation;
+  mode: ResizeJobSpec["mode"];
+  marginMm: number;
+};
+
+/** The resize job for the selected 1-based `pages` of a `total`-page document; the margin is in mm. */
+export function resizeJob(o: {
+  pages: readonly number[];
+  total: number;
+  size: [number, number];
+  orientation: Orientation;
+  mode: ResizeJobSpec["mode"];
+  marginMm: number;
+}): ResizeJobSpec {
+  return {
+    pages: o.pages.length === o.total ? "all" : [...o.pages],
+    size: o.size,
+    orientation: o.orientation,
+    mode: o.mode,
+    margin: mmToPt(o.marginMm),
+  };
+}
+
+/** The N-up tool's starting settings (its page and the workflow step). */
+export const NUP_DEFAULTS = {
+  perSheet: 4,
+  orientation: "auto",
+  order: "rows",
+  marginMm: 10,
+  gapMm: 5,
+  border: false,
+} as const satisfies {
+  perSheet: NupJobSpec["perSheet"];
+  orientation: Orientation;
+  order: NupJobSpec["order"];
+  marginMm: number;
+  gapMm: number;
+  border: boolean;
+};
+
+/** The N-up job; margin and gap are in mm. */
+export function nupJob(o: {
+  perSheet: NupJobSpec["perSheet"];
+  sheet: NupJobSpec["sheet"];
+  orientation: Orientation;
+  order: NupJobSpec["order"];
+  marginMm: number;
+  gapMm: number;
+  border: boolean;
+}): NupJobSpec {
+  return {
+    perSheet: o.perSheet,
+    sheet: o.sheet,
+    orientation: o.orientation,
+    order: o.order,
+    margin: mmToPt(o.marginMm),
+    gap: mmToPt(o.gapMm),
+    border: o.border,
+  };
+}

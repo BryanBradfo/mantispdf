@@ -430,4 +430,17 @@ export default {
   "compare.a2": "Up to 64 MB and 500 pages per document.",
   "compare.q3": "Are both files kept private?",
   "compare.a3": "Yes. Both documents are compared on your device and nothing is uploaded.",
+
+  "workflows.howTo": "How to chain PDF tools in one run",
+  "workflows.what": "Workflows run several PDF tools one after the other on the same files: pick a ready-made chain or build your own, drop the files once and download the result once.",
+  "workflows.step1": "Pick a ready-made workflow, a saved one, or Custom to build your own chain of up to 8 steps.",
+  "workflows.step2": "Check each step's settings; type the passwords or words a step needs.",
+  "workflows.step3": "Drop the PDFs or images, then run the workflow and follow each step.",
+  "workflows.step4": "Download the result, or run the same workflow again on other files.",
+  "workflows.q1": "Does a workflow give the same result as the tools one by one?",
+  "workflows.a1": "Yes. Each step calls the same engine with the same settings as the tool on its own page, so the result is the same as using the tools one after the other.",
+  "workflows.q2": "What does a saved workflow keep?",
+  "workflows.a2": "Only its name, its steps and their settings, in this browser. Files and passwords are never saved: you type a password again for each run.",
+  "workflows.q3": "Are my files uploaded during a workflow?",
+  "workflows.a3": "No. Every step runs on your device, in your browser or the desktop app. Nothing is sent to a server.",
 } as const satisfies Namespace;

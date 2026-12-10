@@ -9,13 +9,9 @@ import { usePdfWorker } from "../hooks/usePdfWorker";
 import { isPdfFile, downloadBlob } from "../lib/fileHelpers";
 import DropZone from "../components/common/DropZone";
 import ErrorAlert from "../components/common/ErrorAlert";
+import { WATERMARK_COLORS, WATERMARK_DEFAULTS, watermarkArgs } from "../lib/watermarkJob";
 
-const COLOR_PRESETS = [
-  { id: "gray", r: 0.5, g: 0.5, b: 0.5 },
-  { id: "black", r: 0, g: 0, b: 0 },
-  { id: "red", r: 0.8, g: 0.08, b: 0.08 },
-  { id: "blue", r: 0.08, g: 0.27, b: 0.8 },
-] as const;
+const COLOR_PRESETS = WATERMARK_COLORS;
 
 export default function WatermarkPdfPage() {
   const worker = usePdfWorker();
@@ -46,10 +42,10 @@ export default function WatermarkPdfPage() {
 
   // The default text is printed on the page, so it follows the UI language.
   const [text, setText] = useState(() => t("defaultText"));
-  const [opacity, setOpacity] = useState(30);
-  const [fontSize, setFontSize] = useState(60);
-  const [angle, setAngle] = useState(45);
-  const [colorIdx, setColorIdx] = useState(0);
+  const [opacity, setOpacity] = useState<number>(WATERMARK_DEFAULTS.opacity);
+  const [fontSize, setFontSize] = useState<number>(WATERMARK_DEFAULTS.fontSize);
+  const [angle, setAngle] = useState<number>(WATERMARK_DEFAULTS.angle);
+  const [colorIdx, setColorIdx] = useState<number>(WATERMARK_DEFAULTS.colorIdx);
 
   const handleFile = useCallback((f: File) => {
     if (!isPdfFile(f)) { setUploadError(tc("invalidPdf")); return; }
@@ -63,12 +59,8 @@ export default function WatermarkPdfPage() {
   const handleApply = useCallback(async () => {
     if (!file) return;
     setWatermarkError(null);
-    const preset = COLOR_PRESETS[colorIdx];
     try {
-      const buf = await worker.watermarkPdf(
-        file, text.trim() || t("fallbackText"), fontSize, opacity / 100, angle,
-        preset.r, preset.g, preset.b,
-      );
+      const buf = await worker.watermarkPdf(file, ...watermarkArgs({ text, opacity, fontSize, angle, colorIdx }, t("fallbackText")));
       setResult({
         bytes: new Uint8Array(buf),
         name: file.name.replace(/\.pdf$/i, "") + "_watermarked.pdf",

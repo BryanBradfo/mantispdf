@@ -7,7 +7,7 @@ import RangeInput from "../components/planner/RangeInput";
 import LiveSummary from "../components/stamp/LiveSummary";
 import PaperSizeFields, { CUSTOM_PAPER, paperToPt, type PaperChoice } from "../components/geometry/PaperSizeFields";
 import SheetPreview from "../components/geometry/SheetPreview";
-import { mmToPt, type Orientation, type ResizeJobSpec } from "../lib/geometryJob";
+import { RESIZE_DEFAULTS, mmToPt, resizeJob, type Orientation } from "../lib/geometryJob";
 import { mmSizeLabel, resizeLayout, resizeProblem } from "../lib/geometryLayout";
 import { describePages } from "../lib/stampBuilders";
 import ToolShell from "./ToolShell";
@@ -29,9 +29,9 @@ export default function ResizePdfPage() {
 
   const [paper, setPaper] = useState<PaperChoice>("A4");
   const [customMm, setCustomMm] = useState<[number, number]>([210, 297]);
-  const [orientation, setOrientation] = useState<Orientation>("auto");
-  const [mode, setMode] = useState<"fit" | "extend">("fit");
-  const [marginMm, setMarginMm] = useState(0);
+  const [orientation, setOrientation] = useState<Orientation>(RESIZE_DEFAULTS.orientation);
+  const [mode, setMode] = useState<"fit" | "extend">(RESIZE_DEFAULTS.mode);
+  const [marginMm, setMarginMm] = useState<number>(RESIZE_DEFAULTS.marginMm);
   const [pages, setPages] = useState<number[] | null>(null);
 
   const sizes = input?.data ?? [];
@@ -64,13 +64,7 @@ export default function ResizePdfPage() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input || busy || problem || !size) return;
-    const job: ResizeJobSpec = {
-      pages: selected.length === total ? "all" : selected,
-      size,
-      orientation,
-      mode,
-      margin,
-    };
+    const job = resizeJob({ pages: selected, total, size, orientation, mode, marginMm });
     void run(
       () => worker.resizePdf(input.bytes, job),
       (out) => downloadBlob(out, `${baseName(input.file)}_resized.pdf`),

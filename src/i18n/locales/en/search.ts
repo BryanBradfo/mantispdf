@@ -48,4 +48,8 @@ export default {
   "kw.editMetadata": "metadata title author subject keywords properties",
   "kw.ocr": "scan searchable text recognition copy",
   "kw.compare": "diff difference changes versions",
+
+  workflows: "Workflows",
+  workflowLabel: "Workflow",
+  "kw.workflows": "workflow chain automate batch pipeline steps preset recipe sequence",
 } as const satisfies Namespace;

@@ -2,14 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Trans, formatNumber, useDescribeError, useLocale, useT } from "../i18n";
 import { usePdfWorker } from "../hooks/usePdfWorker";
 import { downloadBlob } from "../lib/fileHelpers";
-import { pdfjs } from "../lib/pdf";
 import DropZone from "../components/common/DropZone";
 import ErrorAlert from "../components/common/ErrorAlert";
 import PageStrip from "../components/editor/PageStrip";
-import { OCR_CANCELLED, OCR_NOT_STARTED, OcrEngine, isOcrCancelled, ocrWorkerCount } from "../lib/ocr/engine";
+import { OCR_NOT_STARTED, OcrEngine, isOcrCancelled } from "../lib/ocr/engine";
+import { recogniseDocument } from "../lib/ocr/document";
 import { OCR_LANGUAGES, defaultLanguages, languageLabel, type OcrLanguage } from "../lib/ocr/languages";
-import { runPipeline } from "../lib/ocr/pipeline";
-import { renderPageImage } from "../lib/ocr/render";
 import {
   alreadyOcrLine,
   estimateRemainingMs,
@@ -24,6 +22,7 @@ import {
   toggleLanguage,
   wholeDocumentText,
   wordLimitProblem,
+  MAX_OCR_PAGES,
   type OcrRunResult,
 } from "../lib/ocr/run";
 import { exportText } from "../lib/ocr/text";
@@ -33,8 +32,6 @@ import { checkClass, fileMeta, linkClass, monoLabel, noticeClass, panelClass, pr
 import { baseName, usePdfInput, type PdfInput } from "./usePdfInput";
 import type { UiError } from "../i18n";
 
-/** The engine's page limit (`add_text_layer`). */
-const MAX_PAGES = 2000;
 
 interface Progress {
   done: number;
@@ -118,8 +115,8 @@ function Workspace({ input, busy, run, error, setError, addTextLayer, onStartOve
 
   const runOcr = async () => {
     if (running || busy) return;
-    if (sizes.length > MAX_PAGES) {
-      setError(t("tooManyPages", { max: MAX_PAGES }));
+    if (sizes.length > MAX_OCR_PAGES) {
+      setError(t("tooManyPages", { max: MAX_OCR_PAGES }));
       return;
     }
     setError(null);
@@ -131,24 +128,9 @@ function Workspace({ input, busy, run, error, setError, addTextLayer, onStartOve
     setDownloaded(false);
     setAlreadyOcr([]);
     setProgress({ done: 0, recognised: 0, partial: 0, total, startedAt: Date.now(), status: loadingLabel(null, t) });
-    const workers = ocrWorkerCount(typeof navigator === "undefined" ? undefined : navigator.hardwareConcurrency);
-    let engine: OcrEngine | null = null;
-    let doc: Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]> | null = null;
     try {
-      engine = await OcrEngine.create(languages, {
-        workers,
-        origin: window.location.origin,
-        signal: abort.signal,
-        onProgress: (p) => setProgress((pr) => (pr && pr.done === 0 && pr.recognised === 0 ? { ...pr, status: loadingLabel(p, t) } : pr)),
-      });
-      engineRef.current = engine;
-      if (cancelledRef.current) throw new Error(OCR_CANCELLED);
-      doc = await pdfjs.getDocument({ data: input.bytes.slice() }).promise;
-      const pdf = doc;
-      const startedAt = Date.now();
       let done = 0;
       let recognisedPages = 0;
-      setProgress({ done: 0, recognised: 0, partial: 0, total, startedAt, status: t("readingPage", { page: 1 }) });
       // Progress of the pages in flight, by page number.
       const inFlight = new Map<number, number>();
       const showPartial = () => {
@@ -156,40 +138,36 @@ function Workspace({ input, busy, run, error, setError, addTextLayer, onStartOve
         for (const v of inFlight.values()) sum += v;
         setProgress((pr) => (pr ? { ...pr, partial: sum } : pr));
       };
-      const pages = await runPipeline(
-        {
-          pageCount: total,
-          pageSize: (n) => sizes[n - 1],
-          textItems: async (n) => {
-            const p = await pdf.getPage(n);
-            const content = await p.getTextContent();
-            p.cleanup();
-            return content.items;
-          },
-          render: (n) => renderPageImage(pdf, n),
+      const pages = await recogniseDocument({
+        bytes: input.bytes,
+        sizes,
+        languages,
+        skipText,
+        signal: abort.signal,
+        isCancelled: () => cancelledRef.current,
+        onEngine: (engine) => {
+          engineRef.current = engine;
         },
-        engine,
-        {
-          lanes: workers,
-          skipText,
-          isCancelled: () => cancelledRef.current,
-          onPageStart: (n) => {
-            inFlight.set(n, 0);
-            setProgress((pr) => (pr ? { ...pr, status: t("readingPage", { page: n }) } : pr));
-          },
-          onPageProgress: (n, fraction) => {
-            inFlight.set(n, fraction);
-            showPartial();
-          },
-          onPageDone: (page) => {
-            inFlight.delete(page.page);
-            done++;
-            if (!page.skipped) recognisedPages++;
-            setProgress((pr) => (pr ? { ...pr, done, recognised: recognisedPages } : pr));
-            showPartial();
-          },
+        onLoading: (p) => setProgress((pr) => (pr && pr.done === 0 && pr.recognised === 0 ? { ...pr, status: loadingLabel(p, t) } : pr)),
+        onStarted: () => {
+          setProgress({ done: 0, recognised: 0, partial: 0, total, startedAt: Date.now(), status: t("readingPage", { page: 1 }) });
         },
-      );
+        onPageStart: (n) => {
+          inFlight.set(n, 0);
+          setProgress((pr) => (pr ? { ...pr, status: t("readingPage", { page: n }) } : pr));
+        },
+        onPageProgress: (n, fraction) => {
+          inFlight.set(n, fraction);
+          showPartial();
+        },
+        onPageDone: (page) => {
+          inFlight.delete(page.page);
+          done++;
+          if (!page.skipped) recognisedPages++;
+          setProgress((pr) => (pr ? { ...pr, done, recognised: recognisedPages } : pr));
+          showPartial();
+        },
+      });
       setResult(fromPipeline(pages));
     } catch (e) {
       if (cancelledRef.current || isOcrCancelled(e)) return;
@@ -199,8 +177,6 @@ function Workspace({ input, busy, run, error, setError, addTextLayer, onStartOve
       engineRef.current = null;
       abortRef.current = null;
       setProgress(null);
-      void engine?.terminate();
-      void doc?.destroy();
     }
   };
 
