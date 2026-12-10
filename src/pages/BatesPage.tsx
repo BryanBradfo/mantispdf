@@ -165,7 +165,7 @@ export default function BatesPage() {
       <ErrorAlert error={worker.initProblem} className="mt-6" />
 
       <div className={`mt-8 ${busy ? "pointer-events-none opacity-50" : ""}`} inert={busy}>
-        <DropZone multiple onFiles={(f) => void handleFiles(f)} error={state.uploadError} />
+        <DropZone engineReady={worker.ready} multiple onFiles={(f) => void handleFiles(f)} error={state.uploadError} />
       </div>
 
       {files.length > 0 && (

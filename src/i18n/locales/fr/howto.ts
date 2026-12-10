@@ -19,10 +19,13 @@ const howto: Messages<typeof en> = {
     "Non. Vos PDF sont traités sur votre propre appareil, par du code qui s’exécute dans la page. Rien n’est envoyé à un serveur : vos documents restent privés.",
   "home.q4": "Fonctionne-t-il hors ligne ?",
   "home.a4":
-    "L’application pour ordinateur fonctionne entièrement hors ligne. Dans le navigateur, le site a besoin d’une connexion pour se charger ; vos fichiers sont ensuite traités sur votre appareil et ne sont jamais envoyés.",
+    "Oui. L’application pour ordinateur fonctionne entièrement hors ligne. Dans le navigateur, la première visite demande une connexion ; ensuite le site s’ouvre et fonctionne aussi hors ligne, installé comme application ou non (les langues de l’OCR et les polices supplémentaires se téléchargent la première fois qu’un outil en a besoin). Vos fichiers sont traités sur votre appareil et ne sont jamais envoyés.",
   "home.q5": "Quels outils sont inclus ?",
   "home.a5":
     "Pages (fusionner, diviser, organiser, faire pivoter, supprimer, extraire, rogner, redimensionner, pages multiples), convertir (compresser, PDF en images, images en PDF, extraire les images), éditer et signer (modifier, remplir un formulaire, signer, filigrane, numéros de page, en-tête et pied de page, Bates), sécurité (chiffrer, déverrouiller, caviarder, assainir, métadonnées) et analyse (OCR, comparer).",
+  "home.q6": "Comment vérifier que mes fichiers ne sont jamais envoyés\u00a0?",
+  "home.a6":
+    "Ouvrez les outils de développement de votre navigateur (F12, ou Cmd+Option+I sur Mac), allez dans l’onglet Réseau, puis utilisez n’importe quel outil : aucune requête ne transporte votre fichier, car il est lu et traité dans la page. Vous pouvez aussi couper la connexion une fois la page chargée : les outils continuent de fonctionner.",
 
   "merge.howTo": "Comment fusionner des PDF",
   "merge.what": "Fusionner PDF combine plusieurs fichiers PDF en un seul document, dans l’ordre de votre choix.",

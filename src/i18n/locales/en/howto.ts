@@ -23,10 +23,13 @@ export default {
     "No. Your PDFs are processed on your own device, by code that runs in the page. Nothing is sent to a server, so your documents stay private.",
   "home.q4": "Does it work offline?",
   "home.a4":
-    "The desktop app works fully offline. In the browser, the site needs a connection to load; your files are then processed on your device and never sent anywhere.",
+    "Yes. The desktop app works fully offline. In the browser, the first visit needs a connection; after that the site opens and works offline too, installed as an app or not (OCR languages and extra fonts download the first time a tool needs them). Your files are processed on your device and never sent anywhere.",
   "home.q5": "Which tools are included?",
   "home.a5":
     "Pages (merge, split, organize, rotate, remove, extract, crop, resize, n-up), convert (compress, PDF to images, images to PDF, extract images), edit and sign (edit, fill forms, sign, watermark, page numbers, header and footer, Bates), security (encrypt, unlock, redact, sanitize, metadata) and analysis (OCR, compare).",
+  "home.q6": "How can I check that my files are never uploaded?",
+  "home.a6":
+    "Open the developer tools of your browser (F12, or Cmd+Option+I on a Mac), go to the Network tab, then use any tool: no request carries your file, because it is read and processed inside the page. You can also turn off your connection once the page has loaded: the tools keep working.",
 
   "merge.howTo": "How to merge PDF files",
   "merge.what": "Merge PDF combines several PDF files into one document, in the order you choose.",

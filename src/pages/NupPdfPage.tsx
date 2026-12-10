@@ -133,7 +133,7 @@ export default function NupPdfPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={(f) => { setUndecodable({ settings: "", pages: [] }); setMade(null); void pick(f); }} error={error} />
+          <DropZone engineReady={worker.ready} onFile={(f) => { setUndecodable({ settings: "", pages: [] }); setMade(null); void pick(f); }} error={error} />
         </div>
       )}
 

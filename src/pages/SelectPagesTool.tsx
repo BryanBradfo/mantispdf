@@ -94,7 +94,7 @@ export default function SelectPagesTool({ mode }: { mode: "remove" | "extract" }
           {loading ? (
             <LoadingRow label={tc("loadingPdf")} className="py-12" />
           ) : (
-            <DropZone onFile={(f) => addFiles([f])} error={state.uploadError} />
+            <DropZone engineReady={worker.ready} onFile={(f) => addFiles([f])} error={state.uploadError} />
           )}
         </div>
       ) : (

@@ -97,7 +97,7 @@ export default function SplitPdfPage() {
 
       {!state.file ? (
         <div className="mt-8">
-          <DropZone onFile={handleFile} error={state.uploadError} />
+          <DropZone engineReady={worker.ready} onFile={handleFile} error={state.uploadError} />
         </div>
       ) : (
         <>

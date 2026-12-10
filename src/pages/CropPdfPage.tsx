@@ -182,7 +182,7 @@ export default function CropPdfPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={(f) => { clearChoices(); void pick(f); }} error={error} />
+          <DropZone engineReady={worker.ready} onFile={(f) => { clearChoices(); void pick(f); }} error={error} />
         </div>
       )}
 

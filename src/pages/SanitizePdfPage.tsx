@@ -46,7 +46,7 @@ export default function SanitizePdfPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={choose} error={error} />
+          <DropZone engineReady={worker.ready} onFile={choose} error={error} />
         </div>
       )}
 

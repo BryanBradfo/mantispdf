@@ -99,7 +99,7 @@ export default function HeaderFooterPage() {
 
       {!input && (
         <div className="mt-8">
-          <DropZone onFile={(f) => { setPages(null); void pick(f); }} error={error} />
+          <DropZone engineReady={worker.ready} onFile={(f) => { setPages(null); void pick(f); }} error={error} />
         </div>
       )}
 

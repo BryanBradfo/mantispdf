@@ -108,7 +108,7 @@ export default function RotatePdfPage() {
           <LoadingRow label={tc("loadingPdf")} className="mt-8 justify-center py-12" />
         ) : (
           <div className="mt-8">
-            <DropZone onFile={handleFile} error={uploadError} />
+            <DropZone engineReady={worker.ready} onFile={handleFile} error={uploadError} />
           </div>
         )
       ) : (

@@ -48,9 +48,9 @@ describe("tool guides", () => {
 });
 
 describe("home FAQ", () => {
-  it.each(dicts)("%s has 5 questions, with the tool count filled in", (_locale, dict) => {
+  it.each(dicts)("%s has 6 questions, with the tool count filled in", (_locale, dict) => {
     const faq = homeFaq(dict);
-    expect(faq).toHaveLength(5);
+    expect(faq).toHaveLength(6);
     expect(faq[0].a).toContain(String(TOOLS.length));
     expect(JSON.stringify(faq)).not.toContain("{count}");
   });
@@ -58,7 +58,8 @@ describe("home FAQ", () => {
 
 describe("home FAQ topics", () => {
   it("name every entry, in order", () => {
-    expect(Object.values(HOME_FAQ)).toEqual([1, 2, 3, 4, 5]);
+    expect(Object.values(HOME_FAQ)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(homeFaqEntry(en, "verify").q).toBe("How can I check that my files are never uploaded?");
     expect(homeFaqEntry(en, "uploads").q).toBe("Are my files uploaded to a server?");
     expect(homeFaqEntry(en, "free").q).toBe("Is MantisPDF free?");
   });

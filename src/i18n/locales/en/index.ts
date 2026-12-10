@@ -39,6 +39,7 @@ import removeMetadata from "./removeMetadata";
 import editMetadata from "./editMetadata";
 import download from "./download";
 import howto from "./howto";
+import search from "./search";
 
 /** The English dictionary, bundled with the app. Add a namespace here, then in every locale. */
 export const en = {
@@ -83,6 +84,7 @@ export const en = {
   compare,
   download,
   howto,
+  search,
 };
 
 export type EnDictionary = typeof en;

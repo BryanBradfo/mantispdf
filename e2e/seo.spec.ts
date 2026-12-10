@@ -92,10 +92,11 @@ test.describe("after the app mounts", () => {
     await expect(page).toHaveURL(/\/split$/);
   });
 
-  test("the home FAQ answers five questions", async ({ page }) => {
+  test("the home FAQ answers six questions", async ({ page }) => {
     await page.goto("/fr");
     const faq = page.getByTestId("home-faq");
-    await expect(faq.locator("details")).toHaveCount(5);
+    await expect(faq.locator("details")).toHaveCount(6);
+    await expect(faq.getByRole("heading", { name: "Comment vérifier que mes fichiers ne sont jamais envoyés ?" })).toBeVisible();
     await expect(faq.getByRole("heading", { name: "Mes fichiers sont-ils envoyés sur un serveur ?" })).toBeVisible();
   });
 

@@ -15,6 +15,8 @@ import {
   type PageDropTarget,
 } from "./pageDrop";
 import { primaryButtonLarge } from "../../styles/ui";
+import { hasHandoff, takeHandoff } from "../../lib/handoff";
+import { useToolPage } from "./toolContext";
 
 interface DropZoneProps {
   onFile?: (file: File) => void;
@@ -31,11 +33,20 @@ interface DropZoneProps {
   /**
    * The PDF engine can take the file now. Exposed as `data-engine-ready="true"` on the file input
    * (tests wait for it instead of retrying the upload); undefined when the page does not say.
-   * `false` also turns off drop-anywhere on the page until it is ready.
+   * While `false`, files dropped or pasted anywhere on the page are held and opened once it is ready,
+   * and files handed over from the home page wait for it too.
    */
   engineReady?: boolean;
   /** A slim one-line frame, for adding more files once some are loaded. */
   compact?: boolean;
+  /** Overrides the button face and the line under it (the home page's universal zone). */
+  chooseLabel?: string;
+  promptLabel?: string;
+  /**
+   * Which of the files handed over from the home page this zone takes (Compare: 0 = Original,
+   * 1 = Modified). Without it the zone takes them all (a single-file zone keeps the first).
+   */
+  handoffSlot?: number;
 }
 
 /** The home's white primary button, drawn on a span (the zone is the one control); paper on ink while dragging. */
@@ -52,6 +63,9 @@ export default function DropZone({
   maxMb,
   engineReady,
   compact = false,
+  chooseLabel,
+  promptLabel,
+  handoffSlot,
 }: DropZoneProps) {
   const t = useT("common");
   const [over, setOver] = useState(false);
@@ -69,23 +83,58 @@ export default function DropZone({
     [onFile, onFiles, multiple],
   );
 
-  // Drop anywhere: register while enabled; the first zone on the page shows the overlay.
   const deliverRef = useRef(deliver);
   useEffect(() => {
     deliverRef.current = deliver;
   }, [deliver]);
-  const [target] = useState<PageDropTarget>(() => ({ el: null, deliver: (files) => deliverRef.current(files) }));
-  const enabled = engineReady !== false;
+  const ready = engineReady !== false;
+  const readyRef = useRef(ready);
+  /** Files dropped or pasted on the page before the engine was ready: opened as soon as it is. */
+  const held = useRef<File[] | null>(null);
   useEffect(() => {
-    if (!enabled) return;
+    readyRef.current = ready;
+    if (!ready || !held.current) return;
+    const files = held.current;
+    held.current = null;
+    deliverRef.current(files);
+  }, [ready]);
+  // Page drops and pastes: always taken (never left to the browser, which would open the file in place
+  // of the app), held while the engine starts.
+  const pageDeliver = useCallback((files: File[]) => {
+    if (readyRef.current) deliverRef.current(files);
+    else held.current = files;
+  }, []);
+
+  // Drop anywhere: every mounted zone registers; the first one on the page shows the overlay.
+  const [target] = useState<PageDropTarget>(() => ({ el: null, deliver: (files) => pageDeliver(files) }));
+  useEffect(() => {
     target.el = labelRef.current;
     return registerPageDropTarget(target);
-  }, [enabled, target]);
+  }, [target]);
+
+  // Files handed over from the home page: taken once the engine can read them and delivered exactly
+  // like a drop (same checks, same errors). Taken a tick later, so a component remount in between
+  // (React StrictMode in development) cannot cancel the work started for them.
+  const toolPage = useToolPage();
+  useEffect(() => {
+    if (!ready || !toolPage || !hasHandoff(toolPage.tool, handoffSlot)) return;
+    const timer = setTimeout(() => {
+      const files = takeHandoff(toolPage.tool, handoffSlot);
+      if (!files) return;
+      const single = !multiple || !onFiles;
+      if (single && files.length > 1) toolPage.onFirstOnly(files[0].name, files.length - 1);
+      deliverRef.current(single ? files.slice(0, 1) : files);
+    }, 0);
+    return () => clearTimeout(timer);
+    // Once per mount and engine start: the props are read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, toolPage, handoffSlot]);
+
   const leads = useSyncExternalStore(subscribePageDrop, () => pageDropLeader() === target, () => false);
   const several = useSyncExternalStore(subscribePageDrop, pageHasSeveralDropTargets, () => false);
   const pageDrag = useSyncExternalStore(subscribePageDrop, pageDragActive, () => false);
   // Files over this zone, or (several zones, no overlay) files anywhere over the page: show it as a target.
-  const dragging = over || (enabled && several && pageDrag);
+  const dragging = over || (several && pageDrag);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -145,10 +194,10 @@ export default function DropZone({
           <>
             <PixelIcon icon={PAGE_ICONS.fileUp} className="mb-6 h-12 w-12 sm:h-16 sm:w-16" />
             <span data-testid="drop-button" className={buttonFace(dragging)}>
-              {t(image ? (multiple ? "dropChooseImages" : "dropChooseImage") : multiple ? "dropChoosePdfs" : "dropChoosePdf")}
+              {chooseLabel ?? t(image ? (multiple ? "dropChooseImages" : "dropChooseImage") : multiple ? "dropChoosePdfs" : "dropChoosePdf")}
             </span>
             <span className={`mt-3 block text-sm ${dragging ? "text-paper" : "text-ink-2"}`}>
-              {t(multiple ? "dropOrMany" : image ? "dropOrImage" : "dropOrPdf")}
+              {promptLabel ?? t(multiple ? "dropOrMany" : image ? "dropOrImage" : "dropOrPdf")}
             </span>
           </>
         )}
@@ -171,7 +220,7 @@ export default function DropZone({
           className="sr-only"
         />
       </label>
-      {leads && <PageDropOverlay onFiles={deliver} overlay={!several} />}
+      {leads && <PageDropOverlay onFiles={pageDeliver} overlay={!several} />}
       {error && (
         <div className="mt-3 text-center text-sm font-medium text-danger">
           <ErrorText error={error} />

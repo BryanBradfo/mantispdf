@@ -99,6 +99,7 @@ export default function MergePdfPage() {
 
       <div className="mt-8">
         <DropZone
+          engineReady={worker.ready}
           compact={state.files.length > 0}
           multiple
           onFiles={handleFiles}

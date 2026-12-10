@@ -25,8 +25,8 @@ describe("home JSON-LD", () => {
     expect(node(doc, "Organization")).toMatchObject({ name: "MantisPDF", url: "https://mantispdf.bradfo.me/" });
   });
 
-  it("answers the five home questions", () => {
-    expect((node(doc, "FAQPage").mainEntity as Node[]).length).toBe(5);
+  it("answers the six home questions", () => {
+    expect((node(doc, "FAQPage").mainEntity as Node[]).length).toBe(6);
   });
 });
 
