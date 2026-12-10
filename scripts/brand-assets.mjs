@@ -354,7 +354,10 @@ for (const locale of ["en", "fr"]) {
   const H = 640;
   const mh = 700;
   const mw = Math.round((markBox.w / markBox.h) * mh);
-  const facts = ["28 TOOLS", "100% PRIVATE", "BROWSER AND DESKTOP"];
+  // The tool count follows the tool table, so a new tool only needs `npm run brand` again.
+  const toolCount = (readFileSync(join(root, "src/lib/tools.ts"), "utf8").match(/^\s*\{ id: "[A-Za-z]+", href: "\//gm) ?? []).length;
+  if (toolCount < 1) throw new Error("brand-assets: no tool found in src/lib/tools.ts");
+  const facts = [`${toolCount} TOOLS`, "100% PRIVATE", "BROWSER AND DESKTOP"];
   let fx = 84;
   const factEls = facts
     .map((f) => {
