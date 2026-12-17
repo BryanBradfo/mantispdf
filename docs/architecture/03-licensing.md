@@ -1,6 +1,10 @@
 # ADR 03 — Stage-3 Licensing (Lemon Squeezy, backend-enforced)
 
-- **Status:** Accepted
+- **Status:** Superseded (2026-12-18). Lemon Squeezy closed to new sellers on 2026-11-16 and stops
+  processing payments on 2027-03-31. The backend-enforced gate and local cache below still hold; the
+  payment provider will be replaced before Pro goes on sale. Until then the desktop app hides the Pro
+  button and license form: they appear only when `VITE_MANTIS_CHECKOUT_URL` is an https URL
+  (`PRO_ON_SALE` in `src/hooks/useLicense.ts`), or for an already licensed user.
 - **Date:** 2026-06-18
 - **Deciders:** Bryan Chen (product), AI architecture review
 - **Context tags:** monetization, freemium, local-first, Tauri desktop, Merchant-of-Record

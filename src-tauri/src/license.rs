@@ -47,7 +47,7 @@ pub struct LicenseStatus {
     pub tier: String,
     /// Detail for the UI: active / expired / disabled / unlicensed / grace / invalid.
     pub status: String,
-    /// Masked key for display when licensed (e.g. "····-····-AB12").
+    /// Masked key for display when licensed (e.g. "XXXX-XXXX-AB12").
     pub key_masked: Option<String>,
 }
 
@@ -105,7 +105,7 @@ fn now_secs() -> u64 {
 
 fn mask_key(key: &str) -> String {
     let tail: String = key.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
-    format!("····-····-{tail}")
+    format!("XXXX-XXXX-{tail}")
 }
 
 fn state_path(config_dir: &Path) -> PathBuf {
@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn masks_key_tail() {
-        assert_eq!(mask_key("ABCD-EFGH-IJKL-MN12"), "····-····-MN12");
+        assert_eq!(mask_key("ABCD-EFGH-IJKL-MN12"), "XXXX-XXXX-MN12");
     }
 
     #[test]
@@ -298,6 +298,6 @@ mod tests {
         save_state(&dir, &state).unwrap();
         let s = current_status(&dir); // must NOT hit the network
         assert!(s.is_pro());
-        assert_eq!(s.key_masked.as_deref(), Some("····-····-ABCD"));
+        assert_eq!(s.key_masked.as_deref(), Some("XXXX-XXXX-ABCD"));
     }
 }

@@ -8,9 +8,14 @@ export interface LicenseStatus {
   key_masked?: string | null;
 }
 
-/** Lemon Squeezy checkout/permalink for the "Upgrade to Pro" CTA. */
-export const CHECKOUT_URL: string =
-  import.meta.env.VITE_MANTIS_CHECKOUT_URL ?? "https://lemonsqueezy.com";
+/** Checkout page for Pro, set at build time (`VITE_MANTIS_CHECKOUT_URL`); empty while Pro is not sold. */
+export const CHECKOUT_URL: string = import.meta.env.VITE_MANTIS_CHECKOUT_URL?.trim() ?? "";
+
+/**
+ * Pro is on sale only when a real checkout page is configured. Until then the desktop app shows no
+ * Pro button and no license form: offering something that cannot be bought would mislead.
+ */
+export const PRO_ON_SALE: boolean = CHECKOUT_URL.startsWith("https://");
 
 // The web build has no backend, so it's treated as a marketing demo: license
 // state is irrelevant there (the desktop app is the paid product).
@@ -66,6 +71,8 @@ export function useLicense() {
   return {
     status,
     isPro: status.tier === "pro",
+    // The Pro button and license form: shown while Pro is on sale, and always to a licensed user.
+    offerVisible: PRO_ON_SALE || status.tier === "pro",
     // Pro features are shown on the web demo (showcase) and for licensed desktop
     // users; gated only for an unlicensed desktop app.
     locked: isTauri() && status.tier !== "pro",

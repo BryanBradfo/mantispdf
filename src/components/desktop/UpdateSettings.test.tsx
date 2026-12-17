@@ -11,6 +11,7 @@ import DesktopSettingsDialog from "./DesktopSettingsDialog";
 import { getSettingsDialog, openSettings } from "../../lib/settingsDialog";
 
 let desktop = true;
+let tier: "free" | "pro" = "free";
 const check = vi.fn();
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: (...a: unknown[]) => check(...a) }));
 vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: () => Promise.resolve() }));
@@ -19,7 +20,7 @@ vi.mock("@tauri-apps/api/core", async (orig) => ({
   ...(await orig<typeof import("@tauri-apps/api/core")>()),
   isTauri: () => desktop,
   invoke: (cmd: string) =>
-    cmd === "get_license_status" ? Promise.resolve({ tier: "free", status: "inactive" }) : Promise.reject(new Error(cmd)),
+    cmd === "get_license_status" ? Promise.resolve({ tier, status: tier === "pro" ? "active" : "inactive", key_masked: tier === "pro" ? "XXXX-XXXX-AB12" : null }) : Promise.reject(new Error(cmd)),
 }));
 
 let host: HTMLDivElement;
@@ -57,6 +58,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   desktop = true;
+  tier = "free";
   __resetUpdateForTests();
   check.mockReset().mockResolvedValue(null);
   localStorage.clear();
@@ -169,5 +171,36 @@ describe("DesktopSettingsDialog", () => {
     });
     // The dialog then fades out (framer-motion exit); the store says it is closed.
     expect(getSettingsDialog().open).toBe(false);
+  });
+
+  async function mountDialog() {
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/"]}>
+          <Suspense fallback={null}>
+            <LocaleProvider>
+              <DesktopSettingsDialog />
+            </LocaleProvider>
+          </Suspense>
+        </MemoryRouter>,
+      );
+    });
+    await act(async () => openSettings("license"));
+    return host.querySelector('[role="dialog"]')!;
+  }
+
+  it("holds the update settings alone while Pro is not on sale (no checkout page configured)", async () => {
+    const dialog = await mountDialog();
+    expect(dialog.getAttribute("aria-label")).toBe("Settings");
+    expect(host.querySelector('input[aria-label="License key"]')).toBeNull();
+    expect(host.textContent).not.toMatch(/Pro/);
+    expect(document.activeElement).toBe(checkbox());
+  });
+
+  it("still shows a licensed user their Pro license", async () => {
+    tier = "pro";
+    const dialog = await mountDialog();
+    expect(dialog.getAttribute("aria-label")).toBe("MantisPDF Pro license");
+    expect(host.textContent).toContain("XXXX-XXXX-AB12");
   });
 });

@@ -6,6 +6,7 @@ import { closeSettings, getSettingsDialog, subscribeSettingsDialog } from "../..
 /**
  * The one desktop settings dialog (license + updates), opened through `openSettings()` from the home
  * page's Pro button, the title bar's gear and the update banner. Mounted by App in Tauri only.
+ * While Pro is not on sale it holds the update settings alone.
  */
 export default function DesktopSettingsDialog() {
   const license = useLicense();
@@ -19,6 +20,7 @@ export default function DesktopSettingsDialog() {
       onActivate={license.activate}
       onDeactivate={license.deactivate}
       checkoutUrl={CHECKOUT_URL}
+      showLicense={license.offerVisible}
     />
   );
 }

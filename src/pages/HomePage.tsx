@@ -27,8 +27,8 @@ export default function HomePage() {
       <PageSEO title={tSeo("homeTitle")} description={tSeo("homeDescription", { count: TOOLS.length })} path="/" jsonLd={jsonLd} />
 
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12">
-        {/* Desktop-only license entry point. */}
-        {license.onDesktop && (
+        {/* Desktop-only license entry point, hidden while Pro is not on sale. */}
+        {license.onDesktop && license.offerVisible && (
           <div className="flex justify-end pt-6">
             <button onClick={() => openSettings("license")} className={`${secondaryButton} h-9 gap-2 px-4 text-xs`}>
               <Sparkles aria-hidden="true" strokeWidth={1.5} className="h-3.5 w-3.5" />
