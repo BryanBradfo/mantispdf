@@ -32,6 +32,8 @@ export default {
     other: "{count} files are left out, they are not PDFs or images: {names}.",
   },
   "drop.unsupported": "None of these files can be opened here. MantisPDF takes PDF files and images (JPG, PNG, WebP, GIF, BMP, HEIC).",
+  "drop.workflow": "Run a workflow",
+  "drop.workflowNote": "Chain several tools",
   "drop.needsTwo": "Needs 2 PDFs",
 
   "desktop.eyebrow": "Desktop app",

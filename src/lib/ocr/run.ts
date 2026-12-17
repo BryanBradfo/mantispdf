@@ -112,6 +112,9 @@ export function toggleLanguage(selected: readonly OcrLanguage[], lang: OcrLangua
   return selected.length > 1 ? selected.filter((l) => l !== lang) : [...selected];
 }
 
+/** The engine's page limit (`add_text_layer`). */
+export const MAX_OCR_PAGES = 2000;
+
 /** The engine's word limits (`add_text_layer`): per page and for the whole job. */
 export const MAX_WORDS_PER_PAGE = 200_000;
 export const MAX_WORDS_TOTAL = 2_000_000;

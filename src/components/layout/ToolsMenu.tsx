@@ -11,8 +11,8 @@ interface Props {
   onNavigate: () => void;
   /** Extra row shown on phones only (language, GitHub), where the header has no room for them. */
   mobileExtras?: ReactNode;
-  /** Up to which breakpoint the extras row shows: `sm` (phones) or `lg` (also tablets, for the header's DOWNLOAD box). */
-  extrasUntil?: "sm" | "lg";
+  /** Up to which breakpoint the extras row shows: `sm` (phones), `md` (the header's WORKFLOWS link) or `lg` (also tablets, for the DOWNLOAD box). */
+  extrasUntil?: "sm" | "md" | "lg";
 }
 
 /**
@@ -36,7 +36,7 @@ export default function ToolsMenu({ id, onNavigate, mobileExtras, extrasUntil = 
     >
       {mobileExtras && (
         <div
-          className={`mx-4 flex items-center justify-between gap-4 border-b border-line py-4 sm:mx-8 lg:mx-12 ${extrasUntil === "lg" ? "lg:hidden" : "sm:hidden"}`}
+          className={`mx-4 flex items-center justify-between gap-4 border-b border-line py-4 sm:mx-8 lg:mx-12 ${extrasUntil === "lg" ? "lg:hidden" : extrasUntil === "md" ? "md:hidden" : "sm:hidden"}`}
         >
           {mobileExtras}
         </div>

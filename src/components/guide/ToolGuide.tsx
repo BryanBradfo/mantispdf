@@ -2,18 +2,18 @@ import PixelIcon from "../brand/PixelIcon";
 import FaqList from "./FaqList";
 import { Link, useDictionary, useT } from "../../i18n";
 import { toolById, type ToolId } from "../../lib/tools";
-import { relatedTools, toolGuide } from "../../seo/guide";
+import { relatedTools, toolGuide, type GuideId } from "../../seo/guide";
 import { guide as g } from "../../seo/guideStyles";
 
 /**
  * "How it works" at the bottom of every tool page: the steps, the FAQ and the other tools of the
  * section. The prerendered page (src/seo/staticPage.ts) carries the same content for crawlers.
  */
-export default function ToolGuide({ tool }: { tool: ToolId }) {
+export default function ToolGuide({ tool, related: relatedOverride }: { tool: GuideId; related?: readonly ToolId[] }) {
   const t = useT("howto");
   const th = useT("home");
   const content = toolGuide(useDictionary(), tool);
-  const related = relatedTools(tool);
+  const related = relatedOverride ?? (tool === "workflows" ? [] : relatedTools(tool));
   return (
     <section data-testid="tool-guide" aria-labelledby="guide-title" className={g.section}>
       <p className={g.eyebrow}>{t("eyebrow")}</p>

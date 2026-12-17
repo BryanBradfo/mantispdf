@@ -36,6 +36,10 @@ export function llmsTxt(dict: AppDictionary): string {
     "",
     ...TOOLS.map((t) => `- [${toolTitle(dict, t.id)}](${absolute(t.href)}): ${toolDescription(dict, t.id)}`),
     "",
+    "## Workflows",
+    "",
+    `- [${message(dict, "workflows", "heading") ?? "Workflows"}](${absolute("/workflows")}): ${message(dict, "workflows", "intro") ?? ""}`,
+    "",
     "## Desktop app",
     "",
     `- [Download MantisPDF ${DESKTOP_VERSION} for macOS, Windows and Linux](${absolute("/download")}): ${interpolate(message(dict, "download", "intro") ?? "", { count: TOOLS.length })}`,
@@ -70,6 +74,11 @@ export function llmsFullTxt(dict: AppDictionary): string {
       out.push("");
     }
   }
+  const wf = toolGuide(dict, "workflows");
+  out.push(`## ${message(dict, "workflows", "heading") ?? "Workflows"}`, "", `URL: ${absolute("/workflows")}`, "", wf.what, "");
+  out.push(`#### ${wf.howTo}`, "", ...wf.steps.map((s, i) => `${i + 1}. ${s}`), "", "#### FAQ", "");
+  for (const { q, a } of wf.faq) out.push(`- ${q} ${a}`);
+  out.push("");
   out.push("## Desktop app", "", `Version ${DESKTOP_VERSION}: ${absolute("/download")}`, "");
   for (const kind of ASSET_KINDS) out.push(`- ${message(dict, "download", kind) ?? kind}: ${assetUrl(kind)}`);
   out.push("");
@@ -84,7 +93,7 @@ export function sitemapXml(date: string): string {
       const links = alternates
         .map((a) => `    <xhtml:link rel="alternate" hreflang="${a.hrefLang}" href="${a.href}"/>`)
         .join("\n");
-      const priority = path === "/" ? "1.0" : path === "/download" ? "0.6" : "0.8";
+      const priority = path === "/" ? "1.0" : path === "/download" ? "0.6" : path === "/workflows" ? "0.7" : "0.8";
       return `  <url>\n    <loc>${canonical}</loc>\n${links}\n    <lastmod>${date}</lastmod>\n    <priority>${priority}</priority>\n  </url>`;
     }),
   );

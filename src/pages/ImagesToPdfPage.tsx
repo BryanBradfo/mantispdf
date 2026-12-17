@@ -2,34 +2,20 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePdfWorker } from "../hooks/usePdfWorker";
 import { downloadBlob } from "../lib/fileHelpers";
 import { useLatestRef } from "../hooks/useLatestRef";
-import {
-  BudgetError,
-  decodeToRgba,
-  isJpeg,
-  jpegPassthrough,
-  orientationToTransform,
-  readJpegFrame,
-  readExifOrientation,
-  type ImageInputSpec,
-  type ImageLayoutSpec,
-} from "../lib/imageInput";
+import type { ImageLayoutSpec } from "../lib/imageInput";
+import { IMAGES_DEFAULTS, buildImageSpecs } from "../lib/imageSpecs";
 import { mmToPt } from "../lib/geometryJob";
 import {
   MAX_IMAGES,
-  composeTransform,
   imagesPdfName,
   imagesProblem,
-  inputBytesProblem,
   layoutSummary,
   marginProblem,
-  pixelBudgetProblem,
   sniffImageType,
-  totalSizeProblem,
   turn,
   type Quarter,
 } from "../lib/imagesToPdf";
 import { HEAD_BYTES, IMAGE_ACCEPT, acceptsImageFile, formatLabel } from "../lib/heic/detect";
-import { HeicUnreadableError } from "../lib/heic/client";
 import DropZone from "../components/common/DropZone";
 import ErrorAlert from "../components/common/ErrorAlert";
 import ProgressOverlay from "../components/common/ProgressOverlay";
@@ -41,7 +27,7 @@ import { createUploadQueue } from "./uploadQueue";
 import ToolShell from "./ToolShell";
 import { ChevronLeft, ChevronRight, RotateCcw, RotateCw, TriangleAlert, X } from "lucide-react";
 import { cellButton, focusRing, inputClass, monoLabel, noticeClass, panelClass, primaryButton, secondaryButton } from "../styles/ui";
-import { UserError, formatNumber, joinList, useDescribeError, useLocale, useT, type UiError } from "../i18n";
+import { formatNumber, joinList, useDescribeError, useLocale, useT, type UiError } from "../i18n";
 
 interface ImageItem {
   id: string;
@@ -171,11 +157,11 @@ export default function ImagesToPdfPage({ tool = "imagesToPdf" }: { tool?: Image
   const [error, setError] = useState<UiError | null>(null);
   /** HEIC photos left out of the last PDF because they could not be read. */
   const [unreadable, setUnreadable] = useState<string[]>([]);
-  const [paper, setPaper] = useState<Exclude<PaperChoice, "same">>("A4");
+  const [paper, setPaper] = useState<Exclude<PaperChoice, "same">>(IMAGES_DEFAULTS.paper);
   const [fit, setFit] = useState(false);
   const [customMm, setCustomMm] = useState<[number, number]>([210, 297]);
-  const [orientation, setOrientation] = useState<Orientation>("auto");
-  const [marginMm, setMarginMm] = useState(10);
+  const [orientation, setOrientation] = useState<Orientation>(IMAGES_DEFAULTS.orientation);
+  const [marginMm, setMarginMm] = useState<number>(IMAGES_DEFAULTS.marginMm);
   const [busy, setBusy] = useState(false);
   const [prep, setPrep] = useState<{ progress: number; message: string }>({ progress: 0, message: "" });
   const genRef = useRef(0);
@@ -272,63 +258,12 @@ export default function ImagesToPdfPage({ tool = "imagesToPdf" }: { tool?: Image
     setBusy(true);
     const gen = ++genRef.current;
     try {
-      // The files alone must fit the engine's input budget: checked before any is read.
-      const sizeProblem = totalSizeProblem(items.map((it) => ({ name: it.file.name, size: it.file.size })), t);
-      if (sizeProblem) throw new UserError(sizeProblem);
-      const specs: ImageInputSpec[] = [];
-      /** Names of the HEIC photos libheif could not read: left out, the other images still make the PDF. */
-      const skipped: string[] = [];
-      // Bytes handed to the engine so far: JPEG files plus 4 per decoded pixel.
-      let usedBytes = 0;
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const name = it.file.name;
-        // 1-based, as numbered on the cards.
-        const label = t("imageLabel", { n: i + 1, name });
-        setPrep({ progress: (i / items.length) * 0.8, message: t("reading", { n: i + 1, total: items.length }) });
-        let passthrough = false;
-        if (isJpeg(new Uint8Array(await it.file.slice(0, 3).arrayBuffer()))) {
-          const tooMuch = inputBytesProblem(name, it.file.size, usedBytes, t);
-          if (tooMuch) throw new UserError(tooMuch);
-          const bytes = new Uint8Array(await it.file.arrayBuffer());
-          const frame = readJpegFrame(bytes);
-          const tooBig = frame && pixelBudgetProblem(label, frame.width, frame.height, t);
-          if (tooBig) throw new UserError(tooBig);
-          // 12-bit, lossless and arithmetic-coded JPEGs are decoded below instead.
-          if (jpegPassthrough(bytes)) {
-            const tf = composeTransform(orientationToTransform(readExifOrientation(bytes)), it.rotate);
-            usedBytes += bytes.length;
-            specs.push({ kind: "jpeg", bytes, rotate: tf.rotate, flipX: tf.flipX });
-            passthrough = true;
-          }
-        }
-        if (!passthrough) {
-          let decoded: Awaited<ReturnType<typeof decodeToRgba>>;
-          try {
-            // Refused before the pixel buffer is allocated.
-            decoded = await decodeToRgba(
-              it.file,
-              (w, h) => pixelBudgetProblem(label, w, h, t) ?? inputBytesProblem(name, w * h * 4, usedBytes, t),
-            );
-          } catch (err) {
-            // A budget refusal carries our own (translated) message.
-            if (err instanceof BudgetError) throw new UserError(err.message);
-            // A broken HEIC fails alone, unless it was the only image.
-            if (err instanceof HeicUnreadableError && items.length > 1) {
-              skipped.push(name);
-              if (gen !== genRef.current) return;
-              continue;
-            }
-            throw new UserError(t("couldNotRead", { name, error: describeRef.current(err).message }));
-          }
-          const { width, height, pixels } = decoded;
-          const tf = composeTransform({ rotate: 0, flipX: false }, it.rotate);
-          usedBytes += pixels.length;
-          specs.push({ kind: "rgba", width, height, pixels, rotate: tf.rotate, flipX: tf.flipX });
-        }
-        if (gen !== genRef.current) return;
-      }
-      if (specs.length === 0) throw new UserError(t("noneReadable"));
+      const { specs, skipped } = await buildImageSpecs(items, t, {
+        onImage: (i, total) => setPrep({ progress: (i / total) * 0.8, message: t("reading", { n: i + 1, total }) }),
+        isCurrent: () => gen === genRef.current,
+        describe: (err) => describeRef.current(err).message,
+      });
+      if (gen !== genRef.current) return;
       setPrep({ progress: 0.9, message: t("buildingPdf") });
       const layout: ImageLayoutSpec = { page: pagePt, orientation: fit ? "auto" : orientation, margin: mmToPt(marginMm) };
       const out = await worker.imagesToPdf(specs, layout);

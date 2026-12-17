@@ -8,6 +8,7 @@ import { formatBytes, useLocale, useT } from "../../i18n";
 import { classify, classifyFiles, shortName, suggestTools, type Classification } from "../../lib/fileKind";
 import { setHandoff } from "../../lib/handoff";
 import { IMAGE_ACCEPT } from "../../lib/heic/detect";
+import { PAGE_ICONS } from "../../lib/pixelIcons";
 import { toolById } from "../../lib/tools";
 import { fileMeta, monoLabel, noticeClass, secondaryButton } from "../../styles/ui";
 
@@ -168,6 +169,20 @@ export default function UniversalDrop() {
                 />
               );
             })}
+          </ul>
+          <ul data-testid="drop-workflows" className="mt-4 grid grid-cols-1 pl-px pt-px sm:grid-cols-2 xl:grid-cols-3">
+            {/* Several tools in one run: the workflows take the PDFs and the images (each workflow keeps what its first step reads). */}
+            <CompactToolCell
+              href="/workflows"
+              icon={PAGE_ICONS.workflows}
+              title={t("drop.workflow")}
+              note={t("drop.workflowNote")}
+              testId="drop-workflow"
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                setHandoff("workflows", [...result.pdfs, ...result.images]);
+              }}
+            />
           </ul>
         </>
       )}

@@ -11,16 +11,18 @@ import { closeSearch, isSearchOpen, subscribeSearch } from "../../lib/searchDial
 import { searchTools, type SearchEntry } from "../../lib/toolSearch";
 import { getServerToolPrefs, getToolPrefs, subscribeToolPrefs } from "../../lib/toolPrefs";
 import { TOOLS, toolById, type ToolId } from "../../lib/tools";
+import { PAGE_ICONS } from "../../lib/pixelIcons";
+import { PRESET_IDS, presetStepIds, type PresetId } from "../../lib/workflows/catalog";
 import { focusRing } from "../../styles/ui";
 
 type AppDictionary = Dictionary<EnDictionary>;
 
-type GroupId = "pinned" | "recent" | "all" | "results";
+type GroupId = "pinned" | "recent" | "all" | "results" | "workflows";
 
-interface Row {
-  key: string;
-  tool: ToolId;
-}
+/** A workflows entry: the page itself, or one ready-made workflow (opened on the page). */
+type WorkflowTarget = "page" | PresetId;
+
+type Row = { key: string; kind: "tool"; tool: ToolId } | { key: string; kind: "workflow"; target: WorkflowTarget };
 
 interface Group {
   id: GroupId;
@@ -56,6 +58,18 @@ function entriesFor(dicts: AppDictionary[]): SearchEntry[] {
   }));
 }
 
+/** The Workflows page and each ready-made workflow (matched on its name, its steps and the workflow words). */
+function workflowEntriesFor(dicts: AppDictionary[]): SearchEntry<WorkflowTarget>[] {
+  return [
+    { id: "page" as const, titles: dicts.map((d) => d.workflows.heading), keywords: dicts.map((d) => d.search["kw.workflows"]) },
+    ...PRESET_IDS.map((id) => ({
+      id,
+      titles: dicts.map((d) => d.workflows[`preset.${id}`]),
+      keywords: dicts.map((d) => `${d.search["kw.workflows"]} ${presetStepIds(id).map((s) => d.workflows[`step.${s}`]).join(" ")}`),
+    })),
+  ];
+}
+
 /** Fixed row heights, shared by the option and pin columns so they line up. */
 const OPTION_ROW = "flex h-11 items-center";
 const GROUP_ROW = "flex h-8 items-end pb-1.5";
@@ -70,6 +84,7 @@ function headerSearchButton(): HTMLElement | null {
 function SearchPanel() {
   const t = useT("search");
   const th = useT("home");
+  const tw = useT("workflows");
   const dict = useDictionary();
   const other = useOtherDictionary();
   const navigate = useLocaleNavigate();
@@ -83,16 +98,23 @@ function SearchPanel() {
   const listId = `${base}-list`;
 
   const entries = useMemo(() => entriesFor(other ? [dict, other] : [dict]), [dict, other]);
+  const workflowEntries = useMemo(() => workflowEntriesFor(other ? [dict, other] : [dict]), [dict, other]);
 
   const groups = useMemo<Group[]>(() => {
-    const rows = (group: GroupId, ids: readonly ToolId[]) => ids.map((tool) => ({ key: `${group}-${tool}`, tool }));
-    if (query.trim()) return [{ id: "results", rows: rows("results", searchTools(entries, query)) }];
+    const rows = (group: GroupId, ids: readonly ToolId[]): Row[] => ids.map((tool) => ({ key: `${group}-${tool}`, kind: "tool", tool }));
+    const workflowRows = (targets: readonly WorkflowTarget[]): Row[] => targets.map((target) => ({ key: `workflows-${target}`, kind: "workflow", target }));
+    if (query.trim()) {
+      return [
+        { id: "results" as const, rows: rows("results", searchTools(entries, query)) },
+        { id: "workflows" as const, rows: workflowRows(searchTools(workflowEntries, query)) },
+      ].filter((g) => g.rows.length > 0 || g.id === "results");
+    }
     return [
       { id: "pinned" as const, rows: rows("pinned", prefs.pinned) },
       { id: "recent" as const, rows: rows("recent", prefs.recent) },
       { id: "all" as const, rows: rows("all", TOOLS.map((tool) => tool.id)) },
     ].filter((g) => g.rows.length > 0);
-  }, [query, entries, prefs]);
+  }, [query, entries, workflowEntries, prefs]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
   const current = flat[Math.min(active, flat.length - 1)];
@@ -125,9 +147,10 @@ function SearchPanel() {
     if (i !== active) setActive(i);
   };
 
-  const open = (tool: ToolId) => {
+  const open = (row: Row) => {
     closeSearch();
-    navigate(toolById(tool).href);
+    if (row.kind === "tool") navigate(toolById(row.tool).href);
+    else navigate(row.target === "page" ? "/workflows" : `/workflows?preset=${row.target}`);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -156,12 +179,14 @@ function SearchPanel() {
       setActive((a) => Math.max(0, Math.min(flat.length - 1, a + (e.key === "PageDown" ? 8 : -8))));
     } else if (e.key === "Enter" && current) {
       e.preventDefault();
-      open(current.tool);
+      open(current);
     }
   };
 
   const matches = query.trim() ? flat.length : null;
-  const groupLabel = (id: GroupId) => (id === "pinned" ? t("pinned") : id === "recent" ? t("recent") : id === "all" ? t("all") : t("results", { count: flat.length }));
+  const toolMatches = groups.find((g) => g.id === "results")?.rows.length ?? 0;
+  const groupLabel = (id: GroupId) =>
+    id === "pinned" ? t("pinned") : id === "recent" ? t("recent") : id === "all" ? t("all") : id === "workflows" ? t("workflows") : t("results", { count: toolMatches });
 
   return (
     <div className="fixed inset-0 z-[90] flex items-start justify-center px-4 pt-[10vh] sm:pt-[14vh]">
@@ -215,7 +240,9 @@ function SearchPanel() {
                     {groupLabel(group.id)}
                   </div>
                   {group.rows.map((row) => {
-                    const { pixel, section } = toolById(row.tool);
+                    const pixel = row.kind === "tool" ? toolById(row.tool).pixel : PAGE_ICONS.workflows;
+                    const title = row.kind === "tool" ? th(`${row.tool}.title`) : row.target === "page" ? tw("heading") : tw(`preset.${row.target}`);
+                    const side = row.kind === "tool" ? th(`sections.${toolById(row.tool).section}`) : t("workflowLabel");
                     const selected = current?.key === row.key;
                     return (
                       <div
@@ -227,13 +254,13 @@ function SearchPanel() {
                         onMouseMove={() => hover(row)}
                         // Keep focus in the input: the click opens the tool.
                         onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => open(row.tool)}
+                        onClick={() => open(row)}
                         className={`${OPTION_ROW} cursor-pointer gap-3 pl-4 pr-2 ${selected ? "bg-ink text-paper" : "text-ink"}`}
                       >
                         <PixelIcon icon={pixel} className="h-4 w-4 shrink-0" />
-                        <span className="min-w-0 flex-1 truncate text-sm">{th(`${row.tool}.title`)}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm">{title}</span>
                         <span className={`hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.08em] sm:inline ${selected ? "text-paper" : "text-ink-2"}`}>
-                          {th(`sections.${section}`)}
+                          {side}
                         </span>
                       </div>
                     );
@@ -254,7 +281,12 @@ function SearchPanel() {
                         onMouseDown={(e) => e.preventDefault()}
                         className={`${OPTION_ROW} pr-4 ${selected ? "bg-ink" : ""}`}
                       >
-                        <PinToggle tool={row.tool} toolName={th(`${row.tool}.title`)} onInk={selected} tabIndex={-1} />
+                        {row.kind === "tool" ? (
+                          <PinToggle tool={row.tool} toolName={th(`${row.tool}.title`)} onInk={selected} tabIndex={-1} />
+                        ) : (
+                          // Workflows are not pinned: an empty cell keeps the columns aligned.
+                          <span aria-hidden="true" className="block h-9 w-9" />
+                        )}
                       </div>
                     );
                   })}

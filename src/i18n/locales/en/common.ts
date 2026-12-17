@@ -150,6 +150,7 @@ export default {
   headerTools: "Tools",
   headerMenu: "Menu",
   headerGithub: "GitHub",
+  headerWorkflows: "Workflows",
   headerDownload: "Download",
   toolsMenu: "All tools",
   toggleDarkMode: "Toggle dark mode",

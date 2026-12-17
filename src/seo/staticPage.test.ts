@@ -26,7 +26,8 @@ describe("prerendered pages", () => {
   it("cover every route worth indexing, in every locale (no redirect, no 404)", () => {
     const routes = localizeRoutes(APP_ROUTES.filter((r) => r.path !== "*" && !isRedirect(r))).map((r) => r.path);
     expect(prerenderedPages().map((p) => p.url).sort()).toEqual([...routes].sort());
-    expect(PAGE_PATHS).toHaveLength(TOOLS.length + 2);
+    // Home, the tools, Workflows and the desktop download.
+    expect(PAGE_PATHS).toHaveLength(TOOLS.length + 3);
   });
 
   it("write each page to <path>/index.html (the English home to index.html)", () => {
@@ -99,6 +100,20 @@ describe("renderPage for the home and /download", () => {
     const d = doc(renderPage(SHELL, en, "en", "/download"));
     expect(d.querySelector("#root h1")?.textContent).toBe(en.download.heading);
     expect([...d.querySelectorAll("#root a")].filter((a) => a.getAttribute("href")!.includes("/releases/download/"))).toHaveLength(7);
+  });
+
+  it("workflows: the h1, the ready-made workflows, the guide with its FAQ and JSON-LD", () => {
+    const html = renderPage(SHELL, fr, "fr", "/workflows");
+    const d = doc(html);
+    expect(d.documentElement.lang).toBe("fr");
+    expect(d.querySelector("title")?.textContent).toBe(fr.workflows.seoTitle);
+    expect(d.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe("https://mantispdf.bradfo.me/fr/workflows");
+    expect(d.querySelector("#root h1")?.textContent).toBe(fr.workflows.heading);
+    expect(d.querySelector("#root")?.textContent).toContain(fr.workflows["preset.cleanShare"]);
+    expect(d.querySelectorAll("#root details")).toHaveLength(3);
+    expect(d.querySelectorAll("#root ol li")).toHaveLength(4);
+    expect(html).toContain('"@type":"HowTo"');
+    expect(html).toContain('"@type":"FAQPage"');
   });
 
   it("escapes text", () => {

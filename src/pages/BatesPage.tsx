@@ -10,11 +10,11 @@ import {
   DEFAULT_MARGIN,
   anchorLabel,
   DEFAULT_STYLE,
+  buildBatesJob,
   describeStyle,
-  hexToRgb,
   type TextStyle,
 } from "../lib/stampBuilders";
-import type { Anchor, StampJobSpec } from "../lib/stampJob";
+import type { Anchor } from "../lib/stampJob";
 import type { PdfPart } from "../types/pdf";
 import DropZone from "../components/common/DropZone";
 import ErrorAlert from "../components/common/ErrorAlert";
@@ -112,22 +112,7 @@ export default function BatesPage() {
       const parts: PdfPart[] = [];
       let next = start;
       for (const f of list) {
-        const job: StampJobSpec = {
-          pages: "all",
-          texts: [{
-            template: "{bates}",
-            font: style.font,
-            size: style.size,
-            color: hexToRgb(style.color),
-            opacity: style.opacity,
-            anchor,
-            marginX: margin,
-            marginY: margin,
-          }],
-          images: [],
-          numberStart: 1,
-          bates: { prefix, suffix, start: next, digits },
-        };
+        const job = buildBatesJob({ anchor, prefix, suffix, digits, style, margin }, next);
         const out = await worker.stampPdf(f.bytes, job);
         if (!current()) return;
         next += out.stampedPages;

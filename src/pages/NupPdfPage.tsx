@@ -6,7 +6,7 @@ import ErrorAlert from "../components/common/ErrorAlert";
 import LiveSummary from "../components/stamp/LiveSummary";
 import PaperSizeFields, { CUSTOM_PAPER, paperToPt, type PaperChoice } from "../components/geometry/PaperSizeFields";
 import SheetPreview from "../components/geometry/SheetPreview";
-import { mmToPt, type NupJobSpec, type Orientation } from "../lib/geometryJob";
+import { NUP_DEFAULTS, mmToPt, nupJob, type NupJobSpec, type Orientation } from "../lib/geometryJob";
 import { fitInCell, mmSizeLabel, nupCells, nupGrid, nupProblem, nupSheetSize } from "../lib/geometryLayout";
 import ToolShell from "./ToolShell";
 import { TriangleAlert } from "lucide-react";
@@ -50,14 +50,14 @@ export default function NupPdfPage() {
   const prepare = useCallback((bytes: Uint8Array) => pageSizes(bytes), [pageSizes]);
   const { input, error, setError, busy, pick, reset, run } = usePdfInput(worker, prepare);
 
-  const [perSheet, setPerSheet] = useState<NupJobSpec["perSheet"]>(4);
+  const [perSheet, setPerSheet] = useState<NupJobSpec["perSheet"]>(NUP_DEFAULTS.perSheet);
   const [paper, setPaper] = useState<PaperChoice>("A4");
   const [customMm, setCustomMm] = useState<[number, number]>([210, 297]);
-  const [orientation, setOrientation] = useState<Orientation>("auto");
-  const [order, setOrder] = useState<NupJobSpec["order"]>("rows");
-  const [marginMm, setMarginMm] = useState(10);
-  const [gapMm, setGapMm] = useState(5);
-  const [border, setBorder] = useState(false);
+  const [orientation, setOrientation] = useState<Orientation>(NUP_DEFAULTS.orientation);
+  const [order, setOrder] = useState<NupJobSpec["order"]>(NUP_DEFAULTS.order);
+  const [marginMm, setMarginMm] = useState<number>(NUP_DEFAULTS.marginMm);
+  const [gapMm, setGapMm] = useState<number>(NUP_DEFAULTS.gapMm);
+  const [border, setBorder] = useState<boolean>(NUP_DEFAULTS.border);
   /** Pages the last run left blank, with the settings they were made with. */
   const [undecodable, setUndecodable] = useState<{ settings: string; pages: number[] }>({ settings: "", pages: [] });
   const [made, setMade] = useState<{ sheets: number } | null>(null);
@@ -105,7 +105,7 @@ export default function NupPdfPage() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input || busy || problem || !sheetPt) return;
-    const job: NupJobSpec = { perSheet, sheet: sheetPt, orientation, order, margin, gap, border };
+    const job = nupJob({ perSheet, sheet: sheetPt, orientation, order, marginMm, gapMm, border });
     setUndecodable({ settings: "", pages: [] });
     setMade(null);
     void run(

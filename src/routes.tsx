@@ -36,6 +36,7 @@ const PdfToMarkdownPage = lazy(PAGE_LOADERS["/pdf-to-markdown"]);
 const ImagesToPdfPage = lazy(PAGE_LOADERS["/images-to-pdf"]);
 const HeicToPdfPage = lazy(PAGE_LOADERS["/heic-to-pdf"]);
 const ExtractImagesPage = lazy(PAGE_LOADERS["/extract-images"]);
+const WorkflowsPage = lazy(PAGE_LOADERS["/workflows"]);
 const DownloadPage = lazy(PAGE_LOADERS["/download"]);
 
 function NotFound() {
@@ -103,6 +104,7 @@ export const APP_ROUTES: readonly AppRoute[] = [
   { path: "/jpg-to-pdf", element: <Navigate to="/images-to-pdf" replace /> },
   { path: "/heic-to-pdf", element: <HeicToPdfPage /> },
   { path: "/extract-images", element: <ExtractImagesPage /> },
+  { path: "/workflows", element: <WorkflowsPage /> },
   { path: "/download", element: <DownloadPage /> },
   { path: "*", element: <NotFound /> },
 ];
