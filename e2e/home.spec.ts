@@ -155,3 +155,19 @@ test.describe("on a 390 px phone", () => {
     await expect(page.getByRole("heading", { name: "Fusionner PDF", level: 1 })).toBeVisible();
   });
 });
+
+for (const width of [1024, 1440, 1920]) {
+  test(`the hero leaves no hole at ${width} px: the mantis is as tall as the text, the drop zone spans both`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/fr");
+    const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+    const text = await box("hero-text");
+    const figure = await box("hero-figure");
+    const zone = await box("universal-drop");
+    expect(Math.abs(figure.y - text.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(figure.y + figure.height - (text.y + text.height))).toBeLessThanOrEqual(1);
+    expect(zone.y).toBeGreaterThan(figure.y + figure.height);
+    expect(Math.abs(zone.x - text.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(zone.x + zone.width - (figure.x + figure.width))).toBeLessThanOrEqual(1);
+  });
+}
