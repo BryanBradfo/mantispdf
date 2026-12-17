@@ -37,8 +37,8 @@ export default function HomePage() {
           </div>
         )}
 
-        <section className="grid items-center gap-12 pb-16 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-24 lg:pt-20">
-          <div className="lg:col-span-7">
+        <section className="grid gap-12 pb-16 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-24 lg:pt-20">
+          <div data-testid="hero-text" className="lg:col-span-7">
             <p className="eyebrow">
               <MetaItems className="!justify-start">
                 <DecodeText text={t("heroEyebrowTools", { count: TOOLS.length })} trigger="mount" />
@@ -65,15 +65,17 @@ export default function HomePage() {
                 </Link>
               )}
             </div>
-            <div className="mt-10">
-              <UniversalDrop />
-            </div>
           </div>
-          {/* The drawing is cut on its right and bottom edges: it sits flush in a hairline plate. */}
-          <figure className="relative mx-auto aspect-[7/8] w-full max-w-[26rem] overflow-hidden border border-line sm:max-w-[30rem] lg:sticky lg:top-8 lg:col-span-5 lg:mr-0 lg:max-w-none lg:self-start">
-            <MantisMark className="absolute bottom-0 right-0 h-[90%] w-auto text-ink" />
+          {/* The drawing is cut on its right and bottom edges: it sits flush in a hairline plate, exactly as tall
+              as the text beside it (from the eyebrow to the buttons). On narrow screens it comes after the drop zone. */}
+          <figure data-testid="hero-figure" className="relative order-last mx-auto aspect-[7/8] w-full max-w-[26rem] overflow-hidden border border-line sm:max-w-[30rem] lg:order-none lg:col-span-5 lg:mx-0 lg:aspect-auto lg:max-w-none">
+            <MantisMark className="absolute bottom-0 right-0 h-[90%] w-auto text-ink lg:h-[82%] xl:h-[90%]" />
             <figcaption className="eyebrow absolute left-4 top-4 sm:left-5 sm:top-5">{t("heroFigure")}</figcaption>
           </figure>
+          {/* Its own full-width row: the two columns above end together, and the result panel can grow below them. */}
+          <div className="min-w-0 lg:col-span-12">
+            <UniversalDrop />
+          </div>
         </section>
 
         <WorkflowsBand />

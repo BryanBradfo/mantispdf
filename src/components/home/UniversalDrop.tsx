@@ -151,7 +151,7 @@ export default function UniversalDrop() {
             </ul>
           )}
           <p className={`mt-6 ${monoLabel}`}>{t("drop.tools", { count: suggestions.length })}</p>
-          <ul data-testid="drop-tools" className="mt-3 grid grid-cols-1 pl-px pt-px sm:grid-cols-2 xl:grid-cols-3">
+          <ul data-testid="drop-tools" className="mt-3 grid grid-cols-1 pl-px pt-px sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {suggestions.map(({ tool, files: handed }) => {
               const { href, pixel } = toolById(tool);
               return (
@@ -170,7 +170,7 @@ export default function UniversalDrop() {
               );
             })}
           </ul>
-          <ul data-testid="drop-workflows" className="mt-4 grid grid-cols-1 pl-px pt-px sm:grid-cols-2 xl:grid-cols-3">
+          <ul data-testid="drop-workflows" className="mt-4 grid grid-cols-1 pl-px pt-px sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {/* Several tools in one run: the workflows take the PDFs and the images (each workflow keeps what its first step reads). */}
             <CompactToolCell
               href="/workflows"
