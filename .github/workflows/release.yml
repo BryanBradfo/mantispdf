@@ -98,8 +98,9 @@ jobs:
           # → Variables). Baked at build time:
           #  - LS_VARIANT_ID / LS_STORE_ID → option_env! in license.rs; scope Pro
           #    keys to THIS product (unset = scope check skipped = any key unlocks).
-          #  - VITE_MANTIS_CHECKOUT_URL → the "Upgrade to Pro" CTA target; read by
-          #    Vite during the beforeBuildCommand (npm run build).
+          #  - VITE_MANTIS_CHECKOUT_URL → the Pro checkout page; read by Vite during
+          #    the beforeBuildCommand (npm run build). Unset = Pro not on sale: the
+          #    app shows no Pro button and no license form (PRO_ON_SALE).
           LS_VARIANT_ID: ${{ vars.LS_VARIANT_ID }}
           LS_STORE_ID: ${{ vars.LS_STORE_ID }}
           VITE_MANTIS_CHECKOUT_URL: ${{ vars.MANTIS_CHECKOUT_URL }}

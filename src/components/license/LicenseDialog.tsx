@@ -27,6 +27,8 @@ interface LicenseDialogProps {
   checkoutUrl: string;
   /** Where focus lands on open: the license part (default) or the update settings (desktop). */
   focusSection?: "license" | "updates";
+  /** The license part (Pro status or key form); false while Pro is not on sale. */
+  showLicense?: boolean;
 }
 
 export default function LicenseDialog({
@@ -37,6 +39,7 @@ export default function LicenseDialog({
   onDeactivate,
   checkoutUrl,
   focusSection = "license",
+  showLicense = true,
 }: LicenseDialogProps) {
   const t = useT("common");
   const [key, setKey] = useState("");
@@ -57,7 +60,7 @@ export default function LicenseDialog({
     if (!open) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const panel = panelRef.current;
-    const updates = focusSection === "updates" ? panel?.querySelector<HTMLElement>("[data-update-settings] input") : null;
+    const updates = focusSection === "updates" || !showLicense ? panel?.querySelector<HTMLElement>("[data-update-settings] input") : null;
     if (updates) {
       updates.focus();
       updates.scrollIntoView?.({ block: "nearest" });
@@ -143,7 +146,7 @@ export default function LicenseDialog({
             onKeyDown={onKeyDown}
             role="dialog"
             aria-modal="true"
-            aria-label={t("licenseDialog")}
+            aria-label={showLicense ? t("licenseDialog") : t("settings")}
             initial={{ opacity: 0, ...rise }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, ...rise }}
@@ -158,82 +161,84 @@ export default function LicenseDialog({
               <X aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
             </button>
 
-            <div className="p-6">
-              <div className="flex h-11 w-11 items-center justify-center rounded-none border border-line-strong text-ink">
-                <Sparkles aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
-              </div>
+            {showLicense && (
+              <div className="p-6">
+                <div className="flex h-11 w-11 items-center justify-center rounded-none border border-line-strong text-ink">
+                  <Sparkles aria-hidden="true" className="h-5 w-5" strokeWidth={1.5} />
+                </div>
 
-              {isPro ? (
-                <>
-                  <h2 className="mt-5 font-display text-2xl font-light tracking-[-0.01em] text-ink">
-                    {t("licenseActiveTitle")}
-                  </h2>
-                  <p className="mt-2 text-sm text-ink-2">
-                    {t("licenseActiveBody")}
-                  </p>
-                  {status.key_masked && (
-                    <p className="mt-4 inline-flex items-center gap-2 rounded-none border border-line bg-surface px-3 py-1.5 font-mono text-xs text-ink">
-                      <Check aria-hidden="true" className="h-3.5 w-3.5" />
-                      {status.key_masked}
+                {isPro ? (
+                  <>
+                    <h2 className="mt-5 font-display text-2xl font-light tracking-[-0.01em] text-ink">
+                      {t("licenseActiveTitle")}
+                    </h2>
+                    <p className="mt-2 text-sm text-ink-2">
+                      {t("licenseActiveBody")}
                     </p>
-                  )}
-                  <button
-                    onClick={deactivate}
-                    disabled={busy}
-                    className={`mt-5 gap-2 ${secondaryButton}`}
-                  >
-                    {busy && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
-                    {t("licenseDeactivate")}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <h2 className="mt-5 font-display text-2xl font-light tracking-[-0.01em] text-ink">
-                    {t("licenseUnlockTitle")}
-                  </h2>
-                  <p className="mt-2 text-sm text-ink-2">
-                    {t("licenseUnlockBody")}
-                  </p>
-
-                  <div className="mt-5">
-                    <input
-                      value={key}
-                      onChange={(e) => setKey(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && activate()}
-                      placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
-                      spellCheck={false}
-                      autoComplete="off"
-                      aria-label={t("licenseKey")}
-                      aria-invalid={error !== null}
-                      aria-describedby={error ? errorId : undefined}
-                      className={`${inputClass} !mt-0 font-mono ${error ? "!border-danger" : ""}`}
-                    />
-                    {error && (
-                      <div id={errorId} role="alert" className="mt-2 text-xs text-danger">
-                        <ErrorText error={error} />
-                      </div>
+                    {status.key_masked && (
+                      <p className="mt-4 inline-flex items-center gap-2 rounded-none border border-line bg-surface px-3 py-1.5 font-mono text-xs text-ink">
+                        <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                        {status.key_masked}
+                      </p>
                     )}
                     <button
-                      onClick={activate}
-                      disabled={busy || !key.trim()}
-                      className={`mt-3 w-full gap-2 ${primaryButton}`}
+                      onClick={deactivate}
+                      disabled={busy}
+                      className={`mt-5 gap-2 ${secondaryButton}`}
                     >
-                      {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-                      {busy ? t("licenseActivating") : t("licenseActivate")}
+                      {busy && <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />}
+                      {t("licenseDeactivate")}
                     </button>
-                  </div>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="mt-5 font-display text-2xl font-light tracking-[-0.01em] text-ink">
+                      {t("licenseUnlockTitle")}
+                    </h2>
+                    <p className="mt-2 text-sm text-ink-2">
+                      {t("licenseUnlockBody")}
+                    </p>
 
-                  <a
-                    href={checkoutUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`mt-5 block w-fit text-xs ${linkClass} mx-auto`}
-                  >
-                    {t("licenseGetKey")}
-                  </a>
-                </>
-              )}
-            </div>
+                    <div className="mt-5">
+                      <input
+                        value={key}
+                        onChange={(e) => setKey(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && activate()}
+                        placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+                        spellCheck={false}
+                        autoComplete="off"
+                        aria-label={t("licenseKey")}
+                        aria-invalid={error !== null}
+                        aria-describedby={error ? errorId : undefined}
+                        className={`${inputClass} !mt-0 font-mono ${error ? "!border-danger" : ""}`}
+                      />
+                      {error && (
+                        <div id={errorId} role="alert" className="mt-2 text-xs text-danger">
+                          <ErrorText error={error} />
+                        </div>
+                      )}
+                      <button
+                        onClick={activate}
+                        disabled={busy || !key.trim()}
+                        className={`mt-3 w-full gap-2 ${primaryButton}`}
+                      >
+                        {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
+                        {busy ? t("licenseActivating") : t("licenseActivate")}
+                      </button>
+                    </div>
+
+                    <a
+                      href={checkoutUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`mt-5 block w-fit text-xs ${linkClass} mx-auto`}
+                    >
+                      {t("licenseGetKey")}
+                    </a>
+                  </>
+                )}
+              </div>
+            )}
             {/* The desktop app's only settings live here: automatic updates. */}
             {isTauri() && <UpdateSettings />}
           </motion.div>
