@@ -116,4 +116,31 @@ declare module "mantis-wasm" {
     keywords: string,
   ): Uint8Array;
   export function unlock_pdf(pdf_bytes: Uint8Array, password: string): Uint8Array;
+  /**
+   * Writes the PDF of a presentation page by page (lib/pptx): vector drawing as PDF operators from
+   * TypeScript, text laid out and shaped here. The arguments are described in crates/mantis-wasm/src/slides.rs.
+   * Errors read "Invalid slide: ...". Fonts stay in wasm memory for good: one writer per worker.
+   */
+  export class SlideWriter {
+    constructor();
+    add_font(id: string, bytes: Uint8Array): number;
+    layout(texts: string[], chains: string[], numbers: Float64Array, frame: Float64Array, tabs: Float64Array, rtl: number, justify: boolean): Float64Array;
+    begin_page(width: number, height: number, title: string): void;
+    ops(ops: string): void;
+    text(paragraph: number, line: number, x: number, y: number, colours: string[]): void;
+    add_jpeg(bytes: Uint8Array): number;
+    add_rgba(width: number, height: number, pixels: Uint8Array): number;
+    use_image(index: number): string;
+    add_shading(coords: Float64Array, stops: Float64Array, grey: boolean): number;
+    use_shading(index: number): string;
+    use_alpha(fill: number, stroke: number): string;
+    use_mask(shading: number): string;
+    link_url(rect: Float64Array, url: string): void;
+    link_page(rect: Float64Array, page: number): void;
+    /** Characters no font had a glyph for. */
+    missing(): string;
+    /** The PDF; the writer cannot be used after. */
+    finish(): Uint8Array;
+    free(): void;
+  }
 }

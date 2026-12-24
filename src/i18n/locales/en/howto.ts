@@ -191,6 +191,18 @@ export default {
   "pdfToExcel.q3": "Why was no table found in my PDF?",
   "pdfToExcel.a3": "A scanned PDF holds pictures of its pages, not text: run OCR PDF on it first. Otherwise the PDF may hold no grid of text at all; you can still export all of its text to a spreadsheet, one line per row.",
 
+  "powerpointToPdf.howTo": "How to convert PowerPoint to PDF",
+  "powerpointToPdf.what": "PowerPoint to PDF draws every slide of a .pptx presentation on its own page: text, pictures, shapes, charts, tables and SmartArt. The text stays real text you can select and search, web links and links between slides keep working, and the slide titles become the bookmarks of the PDF. Presentations saved as .pptx from PowerPoint, Keynote, Google Slides or LibreOffice Impress all work, and you need none of these programs.",
+  "powerpointToPdf.step1": "Choose a .pptx presentation, or drop it on the page.",
+  "powerpointToPdf.step2": "Wait while the slides are converted, then look through the preview.",
+  "powerpointToPdf.step3": "Click Download PDF. If the presentation has hidden slides, you can add them first.",
+  "powerpointToPdf.q1": "Is my presentation uploaded to convert it?",
+  "powerpointToPdf.a1": "No. The slides are read and drawn on your device, and nothing is sent anywhere. Only the fonts are downloaded, from this site.",
+  "powerpointToPdf.q2": "Will the PDF look exactly like my slides?",
+  "powerpointToPdf.a2": "It comes close. Calibri, Arial, Times New Roman, Cambria and Courier New are replaced by free fonts with the same widths, so lines break in the same places; other fonts get a near match, and the tool names them. 3D charts are drawn in simple relief, and animations and video are not kept. Check the preview before you send the file.",
+  "powerpointToPdf.q3": "Can I convert an old .ppt file?",
+  "powerpointToPdf.a3": "Not directly: .ppt is a different, older format. Open it in PowerPoint, Keynote, Google Slides or LibreOffice, save it as .pptx, then convert that file.",
+
   "pdfToMarkdown.howTo": "How to convert a PDF to Markdown",
   "pdfToMarkdown.what": "PDF to Markdown turns the text of a PDF into Markdown or plain text, with its headings, lists and paragraphs in reading order. Tables come out as lines of text, and images, links, bold and italics are left out.",
   "pdfToMarkdown.step1": "Choose a PDF file, or drop it on the page.",

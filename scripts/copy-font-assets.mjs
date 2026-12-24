@@ -1,4 +1,4 @@
-// Copy the Noto fonts used for Unicode text in Edit PDF and Fill form from node_modules into
+// Copy the fonts used for text in Edit PDF, Fill form and PowerPoint to PDF from node_modules into
 // public/fonts-runtime/ so they are served from the app origin and fetched lazily, and generate
 // fonts.json: file, family, weight, size and the Unicode ranges each file covers (read from its
 // cmap). Licences and a NOTICE are copied next to them.
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 /** Served at /fonts-runtime/. Mirrors FONT_BASE in src/lib/fonts/manifest.ts. */
 export const RUNTIME_DIR = "fonts-runtime";
 
-/** npm package (under @expo-google-fonts), file prefix, family name, weights shipped. */
+/** npm package (under @expo-google-fonts), file prefix, family name, weights shipped, italics shipped too. */
 const FAMILIES = [
   ["noto-sans", "NotoSans", "Noto Sans", [400, 700]],
   ["noto-serif", "NotoSerif", "Noto Serif", [400, 700]],
@@ -27,17 +27,31 @@ const FAMILIES = [
   ["noto-sans-tc", "NotoSansTC", "Noto Sans TC", [400]],
   ["noto-sans-jp", "NotoSansJP", "Noto Sans JP", [400]],
   ["noto-sans-kr", "NotoSansKR", "Noto Sans KR", [400]],
+  // PowerPoint to PDF: same widths as Calibri, Arial, Times New Roman, Cambria and Georgia, so a
+  // slide's text breaks and fits as it did in the presentation.
+  ["carlito", "Carlito", "Carlito", [400, 700], true],
+  ["arimo", "Arimo", "Arimo", [400, 700], true],
+  ["tinos", "Tinos", "Tinos", [400, 700], true],
+  ["caladea", "Caladea", "Caladea", [400, 700], true],
+  ["gelasio", "Gelasio", "Gelasio", [400, 700], true],
 ];
 
 const WEIGHT_DIR = { 400: "400Regular", 700: "700Bold" };
 
-const fileName = (prefix, weight) => `${prefix}_${WEIGHT_DIR[weight]}.ttf`;
+const faceDir = (weight, italic) => `${WEIGHT_DIR[weight]}${italic ? "_Italic" : ""}`;
+const fileName = (prefix, weight, italic) => `${prefix}_${faceDir(weight, italic)}.ttf`;
+
+/** Every face shipped: `[package, prefix, family, weight, italic]`. */
+const FACES = FAMILIES.flatMap(([pkg, prefix, family, weights, italics]) =>
+  weights.flatMap((w) => (italics ? [false, true] : [false]).map((italic) => [pkg, prefix, family, w, italic])),
+);
 
 /** Destination file name (relative to public/fonts-runtime) to source (absolute), for the project at `root`. */
 export function fontSources(root) {
   const map = {};
-  for (const [pkg, prefix, , weights] of FAMILIES) {
-    for (const w of weights) map[fileName(prefix, w)] = join(root, "node_modules/@expo-google-fonts", pkg, WEIGHT_DIR[w], fileName(prefix, w));
+  for (const [pkg, prefix, , w, italic] of FACES) {
+    const file = fileName(prefix, w, italic);
+    map[file] = join(root, "node_modules/@expo-google-fonts", pkg, faceDir(w, italic), file);
   }
   return map;
 }
@@ -144,12 +158,10 @@ function mergeRanges(ranges) {
 export function buildManifest(root) {
   const sources = fontSources(root);
   const fonts = [];
-  for (const [, prefix, family, weights] of FAMILIES) {
-    for (const weight of weights) {
-      const file = fileName(prefix, weight);
-      const bytes = readFileSync(sources[file]);
-      fonts.push({ file, family, weight, size: bytes.byteLength, ranges: readCmapRanges(bytes) });
-    }
+  for (const [, prefix, family, weight, italic] of FACES) {
+    const file = fileName(prefix, weight, italic);
+    const bytes = readFileSync(sources[file]);
+    fonts.push({ file, family, weight, ...(italic ? { italic } : {}), size: bytes.byteLength, ranges: readCmapRanges(bytes) });
   }
   return { version: 1, fonts };
 }

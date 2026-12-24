@@ -114,7 +114,10 @@ describe("self-hosted font assets", () => {
       expect(files, f).toContain(`${f}_400Regular.ttf`);
       expect(files, f).not.toContain(`${f}_700Bold.ttf`);
     }
-    expect(files).toHaveLength(7 * 2 + 4);
+    for (const f of ["Carlito", "Arimo", "Tinos", "Caladea", "Gelasio"]) {
+      for (const face of ["400Regular", "400Regular_Italic", "700Bold", "700Bold_Italic"]) expect(files, f).toContain(`${f}_${face}.ttf`);
+    }
+    expect(files).toHaveLength(7 * 2 + 4 + 5 * 4);
   });
 
   it("every source and licence exists in the installed packages", () => {

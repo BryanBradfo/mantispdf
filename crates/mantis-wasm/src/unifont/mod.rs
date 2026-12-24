@@ -14,6 +14,9 @@ mod embed_tests;
 mod face;
 mod layout;
 mod marks;
+mod rich;
+#[cfg(test)]
+mod rich_tests;
 mod shape;
 #[cfg(test)]
 mod tests;
@@ -22,11 +25,15 @@ pub(crate) use embed::Embedder;
 pub(crate) use face::{Face, load_faces};
 pub(crate) use layout::layout_text;
 pub(crate) use marks::is_mark;
+pub(crate) use layout::Missing;
+pub(crate) use rich::{RichLine, RichParams, RichSpan, TabAlign, TabStop, layout_rich};
 
 use crate::edit_ops::Align;
 
 /// Fonts one job may carry.
 pub(crate) const MAX_FONTS: usize = 20;
+/// Fonts one span may fall back through.
+pub(crate) const MAX_CHAIN: usize = 16;
 /// Font bytes one job may carry, all fonts together.
 pub(crate) const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
 /// Characters one `layout_text` call takes.
