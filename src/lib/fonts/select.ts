@@ -36,7 +36,7 @@ const isInherited = (cp: number): boolean =>
 const isSticky = (ch: string): boolean => /^[\p{M}\p{Script=Common}\p{Script=Inherited}]$/u.test(ch);
 
 function pick(manifest: FontManifest, family: string, bold: boolean): FontEntry | undefined {
-  const faces = manifest.fonts.filter((f) => f.family === family);
+  const faces = manifest.fonts.filter((f) => f.family === family && !f.italic);
   return (bold ? faces.find((f) => f.weight === 700) : undefined) ?? faces.find((f) => f.weight === 400);
 }
 

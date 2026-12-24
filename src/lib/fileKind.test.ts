@@ -39,6 +39,8 @@ describe("kindOf", () => {
     expect(kindOf(f("x.webp"), JUNK)).toBe("image");
     expect(kindOf(f("notes.txt", "text/plain"), JUNK)).toBe("unsupported");
     expect(kindOf(f("slides.docx"), JUNK)).toBe("unsupported");
+    expect(kindOf(f("deck.PPTX"), ascii("PK\x03\x04"))).toBe("presentation");
+    expect(kindOf(f("old.ppt"), JUNK)).toBe("unsupported");
     expect(kindOf(f("logo.svg", "image/svg+xml"), JUNK)).toBe("unsupported");
   });
 });
@@ -77,6 +79,15 @@ describe("classify", () => {
 const tools = (c: ReturnType<typeof classify<string>>) => suggestTools(c).map((s) => s.tool);
 
 describe("suggestTools", () => {
+  it("presentations: PowerPoint to PDF, also next to PDFs", () => {
+    const alone = classify([probe("a", "presentation")]);
+    expect([alone.group, tools(alone)]).toEqual(["presentations", ["powerpointToPdf"]]);
+    const mixed = classify([probe("a", "presentation"), probe("b", "pdf")]);
+    expect(mixed.group).toBe("mixed");
+    expect(suggestTools(mixed)[0]).toEqual({ tool: "powerpointToPdf", files: ["a"] });
+    expect(tools(mixed)).toContain("compress");
+  });
+
   it("one PDF: convert first, compare last, every PDF tool once", () => {
     const list = tools(classify([probe("a", "pdf")]));
     expect(list.slice(0, 4)).toEqual(["pdfToWord", "pdfToExcel", "pdfToMarkdown", "pdfToImage"]);
@@ -85,7 +96,7 @@ describe("suggestTools", () => {
     expect(list).not.toContain("merge");
     expect(list).not.toContain("imagesToPdf");
     // Every tool that reads a PDF is offered.
-    const pdfTools = TOOLS.map((t) => t.id).filter((id) => !["merge", "imagesToPdf", "heicToPdf"].includes(id));
+    const pdfTools = TOOLS.map((t) => t.id).filter((id) => !["merge", "imagesToPdf", "heicToPdf", "powerpointToPdf"].includes(id));
     expect([...ONE_PDF_ORDER].sort()).toEqual(pdfTools.sort());
   });
 

@@ -92,8 +92,8 @@ describe("search dialog", () => {
     const list = document.getElementById(input().getAttribute("aria-controls")!)!;
     expect(list.getAttribute("role")).toBe("listbox");
     expect(input().getAttribute("aria-expanded")).toBe("true");
-    // Empty query: all 32 tools, the first one active.
-    expect(options()).toHaveLength(32);
+    // Empty query: all 33 tools, the first one active.
+    expect(options()).toHaveLength(33);
     expect(activeOption()).toBe(options()[0]);
     expect(options()[0].getAttribute("aria-selected")).toBe("true");
 
