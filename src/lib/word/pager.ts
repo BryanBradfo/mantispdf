@@ -1,6 +1,7 @@
 import { BLACK, type Colour } from "../pptx/colour";
 import { translate } from "../pptx/matrix";
 import { Path } from "../pptx/path";
+import { OfficeError } from "../pptx/package";
 import type { El } from "../pptx/xml";
 import { anchorAt, bottomPad, filled, floating, floatOf, frame, gapBetween, joined, layTable, linePieces, placeStack, stack, topPad, type Extra, type FlowEnv, type Geometry, type Item, type LaidTable, type Piece, type Stack } from "./flow";
 import type { Block, Note, Paragraph, Section, Table } from "./model";
@@ -50,6 +51,8 @@ interface Page {
   seps: { x: number; y: number; w: number }[];
   head?: { stack: Stack; y: number };
   foot?: { stack: Stack; y: number };
+  /** Line numbers, made once the layout is settled. */
+  numbers: (() => Promise<Placed>)[];
   sectionPage: number;
 }
 
@@ -80,6 +83,8 @@ interface State {
   /** Room of the notes of the sections above on the page. */
   reserved: number;
   chain?: State;
+  /** Where the section starts. */
+  start?: State;
   lines: number;
 }
 
@@ -88,7 +93,7 @@ const MAX_PAGES = 5000;
 /** Each object that pushes text already placed starts its page again. */
 const MAX_PINS = 1000;
 
-const copy = (s: State): State => ({ ...s, done: [...s.done], waiting: [...s.waiting], notes: [...s.notes], carry: [...s.carry], page: { ...s.page, items: [...s.page.items], floats: [...s.page.floats], notes: [...s.page.notes], rules: [...s.page.rules], seps: [...s.page.seps] } });
+const copy = (s: State): State => ({ ...s, done: [...s.done], waiting: [...s.waiting], notes: [...s.notes], carry: [...s.carry], page: { ...s.page, items: [...s.page.items], floats: [...s.page.floats], notes: [...s.page.notes], rules: [...s.page.rules], numbers: [...s.page.numbers], seps: [...s.page.seps] } });
 
 /** Lines side by side around a picture count as one. */
 function rowsOf(lines: Line[]): Line[][] {
@@ -118,7 +123,6 @@ export class Pager {
   private s!: State;
   private readonly finished: Page[] = [];
   private pageStart!: State;
-  private regionStart!: State;
   /** Lowest place of the columns while they are being balanced. */
   private limit = Infinity;
   private readonly prepared = new Map<Block, { prep: Prepared; page: number; width: number }>();
@@ -153,11 +157,14 @@ export class Pager {
 
   async run(): Promise<Page[]> {
     const { sections } = this.input;
-    for (let i = 0; i < sections.length; i++) {
-      await this.open(i);
+    await this.open(0);
+    for (;;) {
       await this.fill();
-      const next = sections[i + 1];
-      if (next && this.setup.columns.length > 1 && this.goesOn(i + 1)) await this.balance();
+      // Making room for an object may have gone back to a section above on the page.
+      const next = this.s.section + 1;
+      if (next >= sections.length) break;
+      if (this.setup.columns.length > 1 && this.goesOn(next)) await this.balance();
+      await this.open(next);
     }
     while (this.s.carry.length > 0) await this.newPage("forced");
     if (this.s.pending === "page") await this.newPage("forced");
@@ -182,6 +189,7 @@ export class Pager {
       const s = this.s;
       if (s.pending === "page") await this.newPage("forced");
       this.closeColumn();
+      this.finishRules();
       const top = Math.max(this.s.low, this.s.y);
       this.s.reserved = Math.max(this.s.reserved, this.s.page.bottom - Math.min(this.s.page.bottom, ...this.s.page.seps.map((q) => q.y)));
       Object.assign(this.s, { section: i, block: 0, part: 0, done: [], row: 0, rest: undefined, column: 0, region: top, y: top, low: top, pending: undefined, chain: undefined });
@@ -193,7 +201,7 @@ export class Pager {
       const parity = setup.start === "evenPage" ? 0 : setup.start === "oddPage" ? 1 : undefined;
       let count = number;
       if (parity !== undefined && number % 2 !== parity && setup.number.start === undefined) {
-        this.finished.push({ ...this.s.page, items: [], floats: [], notes: [], rules: [], seps: [], head: undefined, foot: undefined, blank: true, number });
+        this.finished.push({ ...this.s.page, items: [], floats: [], notes: [], rules: [], seps: [], numbers: [], head: undefined, foot: undefined, blank: true, number });
         this.s.pages++;
         count++;
       }
@@ -205,7 +213,7 @@ export class Pager {
       this.startPage();
       this.takeCarry();
     }
-    this.regionStart = copy(this.s);
+    this.s.start = { ...copy(this.s), start: undefined };
   }
 
   private async fill(): Promise<void> {
@@ -220,7 +228,7 @@ export class Pager {
   /** Gives the columns above a continuous break the same height. */
   private async balance(): Promise<void> {
     const end = copy(this.s);
-    const from = this.regionStart.pages === end.pages ? this.regionStart : this.pageStart;
+    const from = this.s.start?.pages === end.pages ? this.s.start : this.pageStart;
     if (from.pages !== end.pages || end.pending) return;
     const kept = this.finished.length;
     let [low, high] = [from.region, end.page.bottom - end.reserved];
@@ -254,9 +262,9 @@ export class Pager {
 
   private async makePage(section: number, number: number, first: boolean, sectionPage: number): Promise<Page> {
     const { setup } = this.input.sections[section];
-    if (this.finished.length >= MAX_PAGES) throw new Error("Too many pages");
+    if (this.finished.length >= MAX_PAGES) throw new OfficeError("tooBig");
     const left = this.leftOf(setup, number);
-    const page: Page = { setup, section, number, first, blank: false, left, top: setup.top, bottom: setup.height - setup.bottom, items: [], floats: [], notes: [], rules: [], seps: [], sectionPage };
+    const page: Page = { setup, section, number, first, blank: false, left, top: setup.top, bottom: setup.height - setup.bottom, items: [], floats: [], notes: [], rules: [], seps: [], numbers: [], sectionPage };
     this.env.values = { ...this.env.values, page: number, format: setup.number.format, sectionPages: this.input.sectionPages[this.finished.length] ?? 1 };
     this.env.pitch = 0;
     this.input.progress(this.finished.length);
@@ -452,6 +460,7 @@ export class Pager {
           this.rewound.clear();
           this.s.page.floats.push(f);
           this.pageStart = copy(this.s);
+          if (this.s.start?.pages === this.s.pages) this.s.start = { ...copy(this.s), start: undefined };
           return undefined;
         }
         floats.push(f);
@@ -547,11 +556,13 @@ export class Pager {
       const objects = s.done.length === 0 ? this.anchors(opens ? [...s.waiting, ...part.anchors] : part.anchors, y0) : { extras: [], floats: [] };
       if (!objects) return;
       const floats = [...s.page.floats, ...objects.floats].map((f) => ({ ...f, x: f.x - this.x }));
-      const lines = fit(prep, part, this.env, { width: this.width, floats }, y0, { pitch: this.setup.pitch, opens: s.part === 0, done: s.done });
+      const lines = fit(prep, part, this.env, { width: this.width, floats }, y0, { pitch: this.setup.pitch, opens: s.part === 0, done: s.done, until: this.s.page.bottom });
       const rows = rowsOf(lines);
       const trailing = isLast || (s.part === parts.length - 2 && parts[parts.length - 1].empty && parts[parts.length - 1].anchors.length === 0);
 
       // How many rows stand here with their notes.
+      const held = objects.extras.flatMap((e) => e.anchor.notes ?? []);
+      const notesOf = (i: number) => this.notePieces([...(i === 0 ? held : []), ...rows[i].flatMap((q) => q.notes)]);
       const notes: Piece[][] = [];
       let count = 0;
       let taken = 0;
@@ -559,7 +570,7 @@ export class Pager {
         const l = row[row.length - 1];
         const end = y0 + l.y + l.height + (trailing && i === rows.length - 1 ? bottomPad(p, below) : 0);
         if (end > this.bottom - taken + 0.05) break;
-        const own = await this.notePieces(row.flatMap((q) => q.notes));
+        const own = await notesOf(i);
         notes.push(own);
         if (own.length > 0) {
           const first = s.notes.length === 0 && taken === 0 ? SEPARATOR : 0;
@@ -594,7 +605,7 @@ export class Pager {
         // Nothing better comes: as many lines as there is room for, one at least.
         count = 1;
         while (count < total && y0 + rows[count][0].y + rows[count][rows[count].length - 1].height <= this.bottom) count++;
-        while (notes.length < count) notes.push(await this.notePieces(rows[notes.length].flatMap((q) => q.notes)));
+        while (notes.length < count) notes.push(await notesOf(notes.length));
       }
 
       const shown = rows.slice(0, count).flat();
@@ -632,13 +643,11 @@ export class Pager {
     if (n % lines.every !== 0) return;
     const text: Paragraph = { ...FILLER, p: { align: "right" }, inlines: [{ kind: "text", text: String(n), r: { size: 8, ascii: "Arial" } }] };
     const { env, x } = this;
-    this.lineNumbers.push(async () => {
+    this.s.page.numbers.push(async () => {
       const prep = await prepare(text, env);
-      return { page, item: { x: x - lines.distance - 40, y: y + line.base - 8, piece: linePieces(prep, fit(prep, prep.parts[0], env, { width: 40, floats: [] }, 0, { pitch: 0, opens: true }), 40, env, { first: false, last: false, above: false, below: false })[0] } };
+      return { x: x - lines.distance - 40, y: y + line.base - 8, piece: linePieces(prep, fit(prep, prep.parts[0], env, { width: 40, floats: [] }, 0, { pitch: 0, opens: true }), 40, env, { first: false, last: false, above: false, below: false })[0] };
     });
-    const { page } = this.s;
   }
-  private readonly lineNumbers: (() => Promise<{ page: Page; item: Placed }>)[] = [];
 
   private async table(block: Table): Promise<void> {
     if (this.s.row === 0 && !this.s.rest) await this.flush();
@@ -732,10 +741,7 @@ export class Pager {
   /** The pages with everything on them, ready to draw; `marks` gets the bookmarks on the way. */
   async lay(marks: Map<string, Place & { label: string }>, headings: { title: string; level: number; place: Place }[]): Promise<LaidPage[]> {
     const pages = await this.run();
-    for (const make of this.lineNumbers) {
-      const { page, item } = await make();
-      if (pages.includes(page)) page.items.push(item);
-    }
+    for (const page of pages) for (const make of page.numbers) page.items.push(await make());
     const counts = new Map<number, number>();
     for (const p of pages) counts.set(p.section, (counts.get(p.section) ?? 0) + 1);
     this.sectionPages = pages.map((p) => counts.get(p.section) ?? 1);

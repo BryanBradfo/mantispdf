@@ -43,6 +43,10 @@ export class Reader {
   private depth = 0;
   /** Inlines of a paragraph whose mark was deleted: they open the next one. */
   private carried: Inline[] = [];
+  /** That paragraph, for when none follows. */
+  private last?: Paragraph;
+  /** Starts of fields without an end: they would hide all that follows. */
+  private endless?: Set<El>;
   private counts = { note: 0, end: 0 };
 
   constructor(
@@ -53,7 +57,31 @@ export class Reader {
     private readonly notes?: (id: string, end: boolean, mark: string) => Block[],
   ) {}
 
+  /** Text whose paragraph mark was deleted stays a paragraph where nothing takes it. */
+  private flush(add: (block: Block) => void): void {
+    if (!this.last || !this.carried.some((i) => i.kind !== "bookmark")) return;
+    add({ ...this.last, inlines: this.carried });
+    this.carried = [];
+  }
+
+  private findEndless(holder: El): void {
+    if (this.endless) return;
+    const open: El[] = [];
+    const visit = (e: El) => {
+      for (const k of e.kids) {
+        if (k.name === "fldChar") {
+          const type = attr(k, "fldCharType");
+          if (type === "begin") open.push(k);
+          else if (type === "end") open.pop();
+        } else if (!/^(del|moveFrom|drawing|pict|object)$/.test(k.name)) visit(k);
+      }
+    };
+    visit(holder);
+    this.endless = new Set(open);
+  }
+
   sections(body: El): Section[] {
+    this.findEndless(body);
     const out: Section[] = [];
     let blocks: Block[] = [];
     this.blocks(body, undefined, (b, sect) => {
@@ -63,6 +91,7 @@ export class Reader {
         blocks = [];
       }
     });
+    this.flush((b) => blocks.push(b));
     const last = body.at("sectPr");
     if (blocks.length > 0 || out.length === 0 || last) out.push({ props: last ?? out[out.length - 1]?.props, blocks });
     return out;
@@ -70,7 +99,11 @@ export class Reader {
 
   read(holder: El | undefined, table?: Props): Block[] {
     const out: Block[] = [];
-    if (holder) this.blocks(holder, table, (b) => b && out.push(b));
+    if (holder) {
+      this.findEndless(holder);
+      this.blocks(holder, table, (b) => b && out.push(b));
+      this.flush((b) => out.push(b));
+    }
     return out;
   }
 
@@ -85,6 +118,7 @@ export class Reader {
           break;
         }
         case "tbl":
+          this.flush(add);
           if (this.depth < MAX_TABLE_DEPTH) {
             this.depth++;
             const t = this.table(el);
@@ -133,6 +167,7 @@ export class Reader {
     const inlines = this.carried;
     this.carried = [];
     this.inlines(el, { style, table, out: inlines });
+    this.last = { kind: "p", p, style, inlines, mark };
     if (markPr?.at("del") || markPr?.at("moveFrom")) {
       this.doc.changes++;
       this.carried = inlines;
@@ -279,6 +314,11 @@ export class Reader {
           add({ kind: "note", note, text: mark, r });
           break;
         }
+        case "ruby":
+          // The words themselves; the small reading over them is left out.
+          for (const base of k.at("rubyBase")?.all("r") ?? []) this.run(base, at);
+          doc.losses.shapes++;
+          break;
         case "drawing": case "pict": case "object": add({ kind: "drawing", el: k, part: this.part, r }); break;
         case "instrText": {
           const f = fields[fields.length - 1];
@@ -291,7 +331,7 @@ export class Reader {
             const box = k.at("ffData", "checkBox");
             // A form's tick box has no text of its own.
             if (box) text((flag(box.at("checked")) ?? flag(box.at("default"))) ? "☒" : "☐");
-            fields.push({ code: "", state: "code" });
+            if (!this.endless?.has(k)) fields.push({ code: "", state: "code" });
           } else if (type === "separate" && fields.length > 0) {
             const f = fields[fields.length - 1];
             fields[fields.length - 1] = { ...this.open(f.code, link()), state: "result" };

@@ -178,6 +178,11 @@ impl SlideWriter {
         self.push_text(paragraph, line, x, y, colours).map_err(|e| JsValue::from_str(&e))
     }
 
+    /// The same with the colour operators of each run of the line: for paragraphs of many spans.
+    pub fn text_runs(&mut self, paragraph: usize, line: usize, x: f64, y: f64, colours: Vec<String>) -> Result<(), JsValue> {
+        self.push_runs(paragraph, line, x, y, colours).map_err(|e| JsValue::from_str(&e))
+    }
+
     /// Embeds a JPEG file as it is; its index for `use_image`.
     pub fn add_jpeg(&mut self, bytes: Vec<u8>) -> Result<usize, JsValue> {
         self.image(&ImageData::Jpeg(bytes)).map_err(|e| JsValue::from_str(&e))
@@ -363,7 +368,16 @@ impl SlideWriter {
 
     fn push_text(&mut self, paragraph: usize, line: usize, x: f64, y: f64, colours: Vec<String>) -> Result<(), String> {
         let p = self.paragraphs.get(paragraph).ok_or_else(|| invalid("paragraph"))?;
-        if line >= p.lines.len() || colours.len() != p.styles.len() || !x.is_finite() || !y.is_finite() {
+        if line >= p.lines.len() || colours.len() != p.styles.len() {
+            return Err(invalid("line"));
+        }
+        let runs = p.lines[line].runs.iter().map(|r| colours[r.span].clone()).collect();
+        self.push_runs(paragraph, line, x, y, runs)
+    }
+
+    fn push_runs(&mut self, paragraph: usize, line: usize, x: f64, y: f64, colours: Vec<String>) -> Result<(), String> {
+        let p = self.paragraphs.get(paragraph).ok_or_else(|| invalid("paragraph"))?;
+        if line >= p.lines.len() || colours.len() != p.lines[line].runs.len() || !x.is_finite() || !y.is_finite() {
             return Err(invalid("line"));
         }
         self.current()?.items.push(Item::Text { paragraph, line, x, y, colours });
@@ -514,7 +528,7 @@ impl SlideWriter {
                     }
                     Item::Text { paragraph, line, x, y, colours } => {
                         let p = &paragraphs[*paragraph];
-                        for r in p.lines[*line].runs.iter().filter(|r| !r.run.glyphs.is_empty()) {
+                        for (r, colour) in p.lines[*line].runs.iter().zip(colours).filter(|(r, _)| !r.run.glyphs.is_empty()) {
                             let s = p.styles[r.span];
                             let line = Line { x: 0.0, baseline_y: 0.0, width: 0.0, rtl: r.run.rtl, runs: vec![r.run.clone()] };
                             let drawn = embedder
@@ -525,7 +539,7 @@ impl SlideWriter {
                                 .map_err(|e| invalid(e.field()))?;
                             let skew = if s.fake_italic { SKEW } else { 0.0 };
                             let m = [s.hscale, 0.0, skew, 1.0, x + r.x, y + s.rise].map(fmt_num).join(" ");
-                            content.push_str(&format!("q {}\n{m} cm\n{drawn}Q\n", colours[r.span]));
+                            content.push_str(&format!("q {}\n{m} cm\n{drawn}Q\n", colour));
                         }
                     }
                 }

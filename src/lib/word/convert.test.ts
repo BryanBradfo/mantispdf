@@ -115,6 +115,37 @@ describe.runIf(toolsBuilt)("docxToPdf", () => {
     expect(at["line 9"].y).toBeCloseTo(at["line 1"].y, 1);
   });
 
+  const square = (body = "") =>
+    `<w:r><w:pict><v:rect xmlns:v="urn:schemas-microsoft-com:vml" style="position:absolute;margin-left:0;margin-top:0;width:60pt;height:40pt;mso-position-vertical-relative:margin;mso-position-horizontal-relative:margin">${body}<w10:wrap xmlns:w10="urn:schemas-microsoft-com:office:word" type="square"/></v:rect></w:pict></w:r>`;
+  const under = PAGE + `<w:type w:val="continuous"/>`;
+  const ends = (sect: string) => `<w:p><w:pPr><w:sectPr>${sect}</w:sectPr></w:pPr></w:p>`;
+
+  it("keeps every section of a page when an object pushes text already placed", async () => {
+    const [text] = await pagesOf(tiny(p("title") + ends(PAGE) + p("body") + `<w:p>${square()}<w:r><w:t>anchor</w:t></w:r></w:p>` + p("more") + ends(under) + p("references"), {}, under));
+    for (const word of ["title", "body", "anchor", "more", "references"]) expect(text).toContain(word);
+  });
+
+  it("loses no text to a deleted paragraph mark, a field without end, or ruby", async () => {
+    const deleted = p("kept", `<w:rPr><w:del w:id="1" w:author="a"/></w:rPr>`);
+    const table = `<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid><w:tr><w:tc>${p("cell")}</w:tc></w:tr></w:tbl>`;
+    const [marks] = await pagesOf(tiny(deleted + table + p("after") + deleted));
+    expect(marks).toBe("kept cell after kept");
+    const open = `<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r></w:p>`;
+    expect((await pagesOf(tiny(open + p("one") + p("two"))))[0]).toBe("one two");
+    const ruby = `<w:p><w:r><w:ruby><w:rt><w:r><w:t>small</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>base</w:t></w:r></w:rubyBase></w:ruby></w:r></w:p>`;
+    expect((await pagesOf(tiny(ruby)))[0]).toBe("base");
+  });
+
+  it("lays out a very long paragraph, with and without breaks", async () => {
+    const small = `<w:pgSz w:w="12000" w:h="16000"/><w:pgMar w:top="400" w:right="400" w:bottom="400" w:left="400"/>`;
+    const log = `<w:p><w:r>${"<w:t>a line of a long log, pasted</w:t><w:br/>".repeat(7500)}<w:t>THE END</w:t></w:r></w:p>`;
+    const pages = await pagesOf(tiny(log, {}, small));
+    expect(pages.length).toBeGreaterThan(190);
+    expect(pages[pages.length - 1]).toContain("THE END");
+    const words = await convert(tiny(p("word ".repeat(50_000) + "LAST"), {}, small));
+    expect(words.report.pages).toBeGreaterThan(20);
+  }, 30_000);
+
   it("reports progress: pages laid out, then drawn", async () => {
     const seen: string[] = [];
     await docxToPdf(tiny(lines(9)), { ...(await nodeTools()), progress: (d, t) => seen.push(`${d}/${t}`) });

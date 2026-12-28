@@ -233,14 +233,16 @@ export class Canvas {
     this.group(`/${this.writer.use_mask(mask)} gs\n`, draw);
   }
 
-  /** Draws text in the frame `m`: `draw` gets a function placing a line's baseline in it. */
-  text(m: Matrix, draw: (line: (paragraph: number, line: number, x: number, y: number, colours: Colour[]) => void) => void): void {
+  /** Draws text in the frame `m`: `draw` gets a function placing a line's baseline in it, with a colour a span, or a run of the line (`runs`). */
+  text(m: Matrix, draw: (line: (paragraph: number, line: number, x: number, y: number, colours: Colour[]) => void) => void, runs = false): void {
     const frame = multiply(this.page, m);
     // The glyphs stand upright in a y-up space of their own.
     const upright: Matrix = [frame[0], frame[1], -frame[2], -frame[3], frame[4], frame[5]];
     this.group(`${matrixOps(upright)} cm\n`, () =>
       draw((paragraph, line, x, y, colours) => {
-        this.writer.text(paragraph, line, x, -y, colours.map((c) => `${this.alpha(c.a)}${fillOps(c)}`));
+        const ops = colours.map((c) => `${this.alpha(c.a)}${fillOps(c)}`);
+        if (runs) this.writer.text_runs(paragraph, line, x, -y, ops);
+        else this.writer.text(paragraph, line, x, -y, ops);
       }),
     );
   }

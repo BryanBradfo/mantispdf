@@ -13,6 +13,8 @@ import { Reader, type Source } from "./reader";
 import { phrase, type Anchor, type Box, type PageValues } from "./text";
 
 const EMU = 12_700;
+/** Side of the largest object: beyond it a page could not hold it anyway. */
+const MAX_SIDE = 14_000;
 const emu = (el: El | undefined, name: string) => (el?.num(name) ?? 0) / EMU;
 
 interface TextBox {
@@ -143,9 +145,9 @@ export class Drawings {
   }
 
   private inline(el: El, part: string, during: (d: () => Promise<void>) => Promise<void>): Box {
-    const [w, h] = [emu(el.at("extent"), "cx"), emu(el.at("extent"), "cy")];
+    const [w, h] = [Math.min(MAX_SIDE, emu(el.at("extent"), "cx")), Math.min(MAX_SIDE, emu(el.at("extent"), "cy"))];
     const room = el.at("effectExtent");
-    const [l, t, r, b] = ["l", "t", "r", "b"].map((n) => Math.max(0, emu(room, n)));
+    const [l, t, r, b] = ["l", "t", "r", "b"].map((n) => Math.min(1000, Math.max(0, emu(room, n))));
     const draw = this.graphic(el, part);
     return { width: w + l + r, ascent: h + t + b, descent: 0, paint: (_, m) => during(() => draw(chain(m, translate(l, -h - b)), w, h)) };
   }
@@ -193,7 +195,7 @@ export class Drawings {
         box ??= rule(k, css);
         continue;
       }
-      const size = (n: string) => Math.max(0, size0(css[n]) ?? 0);
+      const size = (n: string) => Math.min(MAX_SIDE, Math.max(0, size0(css[n]) ?? 0));
       let [w, h] = [size("width"), size("height")];
       const ends = k.name === "line" ? [point(k.str("from")), point(k.str("to"))] : undefined;
       if (ends) [w, h] = [Math.abs(ends[1][0] - ends[0][0]), Math.abs(ends[1][1] - ends[0][1])];

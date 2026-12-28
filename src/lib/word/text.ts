@@ -34,6 +34,8 @@ export interface Anchor {
   /** Room kept clear: top, right, bottom, left. */
   clear: [number, number, number, number];
   behind: boolean;
+  /** Footnotes called from the text in it. */
+  notes?: Note[];
   order: number;
   paint(canvas: Canvas, m: Matrix): void | Promise<void>;
 }
@@ -99,6 +101,8 @@ export interface Part {
   empty: boolean;
   /** Middle and right stops wanted by "place" tabs. */
   places: string[];
+  /** Its lines where nothing floats, for the pages it goes on. */
+  plain?: { key: string; raw: { id: number; lines: Raw[] } };
 }
 
 export interface Prepared {
@@ -142,6 +146,9 @@ export interface Line {
   notes: Note[];
 }
 
+/** A long paragraph is laid out in pieces: from this many characters at its next forced break, at the latest from that many. */
+const [LONG, LONGEST] = [20_000, 120_000];
+
 const KEEP = 8;
 const OBJECT = 4;
 const FULL = 16;
@@ -157,6 +164,12 @@ export async function prepare(para: Paragraph, env: TextEnv, ground?: Colour | n
   const behind = p.shade ?? ground;
   const parts: Part[] = [{ spans: [], anchors: [], empty: true, places: [] }];
   const part = () => parts[parts.length - 1];
+  let length = 0;
+  const cut = (end?: Part["end"]) => {
+    part().end = end;
+    parts.push({ spans: [], anchors: [], empty: true, places: [] });
+    length = 0;
+  };
   let marks: string[] = [];
   let title = "";
   const push = (spans: Span[], blank = false) => {
@@ -172,7 +185,11 @@ export async function prepare(para: Paragraph, env: TextEnv, ground?: Colour | n
     switch (i.kind) {
       case "text":
         title += i.text;
-        push(await textSpans(i.text, i, env, behind));
+        for (const text of i.text.length > LONG ? (i.text.match(/[^]{1,20000}(?:\s|$)|[^]{1,20000}/g) ?? []) : [i.text]) {
+          if (length + text.length > LONGEST) cut();
+          length += text.length;
+          push(await textSpans(text, i, env, behind));
+        }
         break;
       case "tab": case "place": {
         title += " ";
@@ -185,10 +202,10 @@ export async function prepare(para: Paragraph, env: TextEnv, ground?: Colour | n
       case "break":
         if (i.what === "line") {
           title += " ";
-          push((await textSpans("\n", i, env, behind)).map((s) => ({ ...s, flags: s.flags | (env.fullBreaks ? FULL : 0) })));
+          if (length > LONG) cut();
+          else push((await textSpans("\n", i, env, behind)).map((s) => ({ ...s, flags: s.flags | (env.fullBreaks ? FULL : 0) })));
         } else {
-          part().end = i.what;
-          parts.push({ spans: [], anchors: [], empty: true, places: [] });
+          cut(i.what);
         }
         break;
       case "field":
@@ -388,12 +405,14 @@ export interface FitOptions {
   pitch: number;
   /** Lines already placed on the page before: they keep their breaks and only the others are returned. */
   done?: Line[];
+  /** Lowest place wanted: a few lines more are enough to see that the text goes on. */
+  until?: number;
   /** The part opens the paragraph: first-line indent and label. */
   opens: boolean;
 }
 
 /** Breaks a part into lines standing from `y0` down in the space, around what floats there. */
-export function fit(prep: Prepared, part: Part, env: TextEnv, space: Space, y0: number, { pitch, done = [], opens }: FitOptions): Line[] {
+export function fit(prep: Prepared, part: Part, env: TextEnv, space: Space, y0: number, { pitch, done = [], opens, until = Infinity }: FitOptions): Line[] {
   const { p } = prep;
   const rtl = p.rtl ?? false;
   const [start, end] = [p.left ?? 0, p.right ?? 0];
@@ -440,11 +459,19 @@ export function fit(prep: Prepared, part: Part, env: TextEnv, space: Space, y0: 
   for (let turn = 0; ; turn++) {
     const base = slotOf(1, plain);
     const opening = slotOf(0, plain);
-    const raw = rawLayout(env, part.spans, [opening[0], base[0], opening[1], base[1], env.tab], slots, kinds.numbers, rtl, justify);
+    const at = (list: [number, number][], i: number) => list[i] ?? (i === 0 ? opening : base);
+    const same = (a: [number, number], b: [number, number]) => Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01;
+    const frame = [opening[0], base[0], opening[1], base[1], env.tab];
+    const plainly = slots.every((s, i) => same(s, at([], i)));
+    const key = [...frame, ...kinds.numbers, rtl, justify].join();
+    const known = plainly && part.plain?.key === key ? part.plain.raw : undefined;
+    const raw = known ?? rawLayout(env, part.spans, frame, slots, kinds.numbers, rtl, justify);
     placed = [];
     const want: [number, number][] = [...kept];
     let y = y0;
-    for (let i = done.length; i < raw.lines.length; ) {
+    let past = 0;
+    for (let i = done.length; i < raw.lines.length && past < 5; ) {
+      if (y > until) past++;
       let height = lineBox(raw.lines[i], part.spans, p, pitch).height;
       let spans = [plain];
       for (let guard = 0; near && guard < 100; guard++) {
@@ -469,10 +496,12 @@ export function fit(prep: Prepared, part: Part, env: TextEnv, space: Space, y0: 
       y += height;
       i += row.length;
     }
-    const at = (list: [number, number][], i: number) => list[i] ?? (i === 0 ? opening : base);
-    const settled = want.every((w, i) => Math.abs(w[0] - at(slots, i)[0]) < 0.01 && Math.abs(w[1] - at(slots, i)[1]) < 0.01);
-    if (settled || turn >= 7) break;
-    env.canvas.writer.forget_paragraphs(raw.id);
+    const settled = want.every((w, i) => same(w, at(slots, i)));
+    if (settled || turn >= 7) {
+      if (plainly) part.plain = { key, raw };
+      break;
+    }
+    if (!known) env.canvas.writer.forget_paragraphs(raw.id);
     slots = want;
   }
   if (label && placed.length > 0) {
@@ -532,7 +561,7 @@ function leader(sink: Sink, m: Matrix, kind: string, from: number, to: number, y
 
 function drawText(sink: Sink, m: Matrix, line: Line, env: TextEnv): void {
   sink.text(async (canvas) => {
-    if (line.runs.some((r) => !line.spans[r.span].object && !line.spans[r.span].tab)) canvas.text(m, (put) => put(line.id, line.index, line.x, line.base, line.spans.map((s) => s.colour)));
+    if (line.runs.some((r) => !line.spans[r.span].object && !line.spans[r.span].tab)) canvas.text(m, (put) => put(line.id, line.index, line.x, line.base, line.runs.map((r) => line.spans[r.span].colour)), true);
     for (const [i, r] of line.runs.entries()) {
       const s = line.spans[r.span];
       const [x, y] = [line.x + r.x, line.base - s.rise];

@@ -106,7 +106,7 @@ export function linePieces(prep: Prepared, lines: Line[], width: number, env: Te
     return {
       gap,
       height: top + height + bottom,
-      notes: group.flatMap((l) => l.notes),
+      notes: [...(i === 0 ? extras.flatMap((e) => e.anchor.notes ?? []) : []), ...group.flatMap((l) => l.notes)],
       place(sink, m) {
         const whole = top + height + bottom;
         const over = i === 0 ? (edge.gap ?? 0) : gap;
@@ -283,7 +283,7 @@ export async function frame(blocks: Block[], at: number, env: FlowEnv, room: num
   return {
     next,
     anchor: {
-      width, height, behind: false, order: 0, side: "both",
+      width, height, behind: false, order: 0, side: "both", notes: content.items.flatMap((i) => i.piece.notes),
       h: { from: from(attr(el, "hAnchor") ?? (drop ? "text" : undefined)), align: attr(el, "xAlign"), offset: drop === "margin" ? -width - hSpace : (x ?? 0) },
       v: { from: drop ? "text" : from(attr(el, "vAnchor") ?? "page"), align: y === undefined ? attr(el, "yAlign") : undefined, offset: drop ? 0 : (y ?? 0) },
       wrap: wrap === "none" || drop === "margin" ? "none" : wrap === "notBeside" || wrap === "topAndBottom" ? "topBottom" : "square",
@@ -470,9 +470,9 @@ export async function layTable(t: Table, width: number, page: FlowEnv): Promise<
   const x = align === "center" ? (width - whole) / 2 : align === "right" ? width - whole + (t.rtl ? hang - t.indent : 0) : t.indent - hang;
 
   // The cell that covers each place of the grid.
-  const owner: (Cell | undefined)[][] = t.rows.map(() => new Array<Cell | undefined>(t.columns));
+  const owner: (Cell | undefined)[][] = t.rows.map(() => []);
   // And the one that stands there, covered or not: it has borders of its own.
-  const standing: (Cell | undefined)[][] = t.rows.map(() => new Array<Cell | undefined>(t.columns));
+  const standing: (Cell | undefined)[][] = t.rows.map(() => []);
   for (const [r, row] of t.rows.entries()) for (const c of row.cells) {
     for (let k = c.col; k < c.col + c.cols; k++) standing[r][k] = c;
     if (c.rows === 0) continue;
@@ -571,7 +571,7 @@ export function floating(t: Table, laid: LaidTable): Anchor | undefined {
   const side = (n: string) => twips(el, n) ?? 0;
   const from = (v: string | undefined, fallback: string) => (v === "page" || v === "margin" ? v : v === "text" ? "text" : fallback);
   return {
-    width: laid.width, height, behind: false, order: 0, side: "both", wrap: "square",
+    width: laid.width, height, behind: false, order: 0, side: "both", wrap: "square", notes: laid.rows.flatMap((r) => r.notes),
     h: { from: from(attr(el, "horzAnchor"), "text"), align: attr(el, "tblpXSpec"), offset: side("tblpX") },
     v: { from: from(attr(el, "vertAnchor"), "margin"), align: attr(el, "tblpY") === undefined ? attr(el, "tblpYSpec") : undefined, offset: side("tblpY") },
     clear: [side("topFromText"), side("rightFromText"), side("bottomFromText"), side("leftFromText")],

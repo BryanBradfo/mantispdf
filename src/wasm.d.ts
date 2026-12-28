@@ -128,6 +128,7 @@ declare module "mantis-wasm" {
     begin_page(width: number, height: number, title: string): void;
     ops(ops: string): void;
     text(paragraph: number, line: number, x: number, y: number, colours: string[]): void;
+    text_runs(paragraph: number, line: number, x: number, y: number, colours: string[]): void;
     add_jpeg(bytes: Uint8Array): number;
     add_rgba(width: number, height: number, pixels: Uint8Array): number;
     use_image(index: number): string;
