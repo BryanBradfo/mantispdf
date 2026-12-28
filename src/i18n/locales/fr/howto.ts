@@ -187,6 +187,18 @@ const howto: Messages<typeof en> = {
   "pdfToExcel.q3": "Pourquoi aucun tableau n’a-t-il été trouvé dans mon PDF\u00a0?",
   "pdfToExcel.a3": "Un PDF numérisé contient des images de ses pages, pas du texte\u00a0: passez-le d’abord par OCR. Sinon, le PDF ne contient peut-être aucune grille de texte\u00a0; vous pouvez tout de même exporter tout son texte dans une feuille de calcul, une ligne par rangée.",
 
+  "powerpointToPdf.howTo": "Comment convertir un PowerPoint en PDF",
+  "powerpointToPdf.what": "PowerPoint en PDF dessine chaque diapositive d’une présentation .pptx sur sa propre page\u00a0: textes, images, formes, graphiques, tableaux et SmartArt. Le texte reste du vrai texte à sélectionner et à rechercher, les liens web et les liens entre diapositives fonctionnent toujours, et les titres des diapositives deviennent les signets du PDF. Les présentations enregistrées en .pptx depuis PowerPoint, Keynote, Google Slides ou LibreOffice Impress conviennent toutes, sans avoir besoin de ces logiciels.",
+  "powerpointToPdf.step1": "Choisissez une présentation .pptx, ou déposez-la sur la page.",
+  "powerpointToPdf.step2": "Patientez pendant la conversion des diapositives, puis parcourez l’aperçu.",
+  "powerpointToPdf.step3": "Cliquez sur Télécharger le PDF. Si la présentation a des diapositives masquées, vous pouvez d’abord les ajouter.",
+  "powerpointToPdf.q1": "Ma présentation est-elle envoyée pour être convertie\u00a0?",
+  "powerpointToPdf.a1": "Non. Les diapositives sont lues et dessinées sur votre appareil, et rien n’est envoyé. Seules les polices sont téléchargées, depuis ce site.",
+  "powerpointToPdf.q2": "Le PDF sera-t-il identique à mes diapositives\u00a0?",
+  "powerpointToPdf.a2": "Il en est proche. Calibri, Arial, Times New Roman, Cambria et Courier New sont remplacées par des polices libres de mêmes largeurs\u00a0: les lignes se coupent aux mêmes endroits. Les autres polices reçoivent une police voisine, et l’outil vous dit lesquelles. Les graphiques 3D sont dessinés avec un relief simple, et les animations et les vidéos ne sont pas gardées. Vérifiez l’aperçu avant d’envoyer le fichier.",
+  "powerpointToPdf.q3": "Puis-je convertir un ancien fichier .ppt\u00a0?",
+  "powerpointToPdf.a3": "Pas directement\u00a0: .ppt est un autre format, plus ancien. Ouvrez-le dans PowerPoint, Keynote, Google Slides ou LibreOffice, enregistrez-le en .pptx, puis convertissez ce fichier.",
+
   "pdfToMarkdown.howTo": "Comment convertir un PDF en Markdown",
   "pdfToMarkdown.what": "PDF en Markdown transforme le texte d’un PDF en Markdown ou en texte brut, avec ses titres, ses listes et ses paragraphes dans l’ordre de lecture. Les tableaux deviennent des lignes de texte, et les images, les liens, le gras et l’italique ne sont pas repris.",
   "pdfToMarkdown.step1": "Choisissez un fichier PDF, ou déposez-le sur la page.",

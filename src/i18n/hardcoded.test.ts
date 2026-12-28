@@ -126,6 +126,11 @@ describe("hardcoded user-facing text", () => {
  * and the allowlist below.
  */
 const LIB_ALLOWLIST: { file: string; text: string; reason: string }[] = [
+  ...["Noto Sans Mono", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", "Noto Sans {x}"].map((text) => ({
+    file: "src/lib/pptx/fonts.ts",
+    text,
+    reason: "font family names of the font manifest, the same in every language",
+  })),
   {
     file: "src/lib/docx/fonts.ts",
     text: "Times New Roman",

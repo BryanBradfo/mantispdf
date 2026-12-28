@@ -6,6 +6,8 @@ export interface FontEntry {
   file: string;
   family: string;
   weight: 400 | 700;
+  /** Present (true) on italic faces only. */
+  italic?: true;
   /** Size of the file in bytes. */
   size: number;
   /** Covered code points: sorted, non-overlapping inclusive [start, end] ranges. */
@@ -37,6 +39,7 @@ function parseEntry(raw: unknown, index: number): FontEntry {
   if (typeof r.file !== "string" || !isFontFileName(r.file)) return bad("has an invalid file name");
   if (typeof r.family !== "string" || r.family === "") return bad("has no family");
   if (r.weight !== 400 && r.weight !== 700) return bad("has an invalid weight");
+  if (r.italic !== undefined && r.italic !== true) return bad("has an invalid italic flag");
   if (!isInt(r.size) || r.size <= 0) return bad("has an invalid size");
   if (!Array.isArray(r.ranges)) return bad("has no ranges");
   const ranges: [number, number][] = [];
@@ -48,7 +51,7 @@ function parseEntry(raw: unknown, index: number): FontEntry {
     ranges.push([a, b]);
     previousEnd = b;
   }
-  return { file: r.file, family: r.family, weight: r.weight, size: r.size, ranges };
+  return { file: r.file, family: r.family, weight: r.weight, ...(r.italic ? { italic: true as const } : {}), size: r.size, ranges };
 }
 
 /** Validate untrusted JSON (fonts.json) into a FontManifest, or throw. */

@@ -7,9 +7,9 @@ import type { ToolId } from "./tools";
  * extension), which group the drop falls in, and which tools to offer, in order. Pure except
  * `classifyFiles`, which reads a few KB at the head and tail of each file (never the whole file).
  */
-export type FileKind = "pdf" | "image" | "heic" | "unsupported";
+export type FileKind = "pdf" | "image" | "heic" | "presentation" | "unsupported";
 
-export type DropGroup = "onePdf" | "severalPdfs" | "images" | "mixed" | "unsupported";
+export type DropGroup = "onePdf" | "severalPdfs" | "images" | "presentations" | "mixed" | "unsupported";
 
 /** Bytes read at each end of a PDF to find `/Encrypt` (classic trailer at the end; linearized or xref-stream dictionaries near either end). */
 export const ENCRYPT_PROBE_BYTES = 4096;
@@ -26,12 +26,19 @@ function hasPdfHeader(head: Uint8Array): boolean {
   return latin1(head.subarray(0, PDF_HEADER_WINDOW)).includes("%PDF-");
 }
 
+/** What PowerPoint to PDF takes: the formats of an Office Open XML presentation, told by name or type (their bytes only say ZIP). */
+export const PRESENTATION_ACCEPT =
+  ".pptx,.pptm,.ppsx,.ppsm,.potx,.potm,application/vnd.openxmlformats-officedocument.presentationml.presentation";
+const isPresentation = (file: { name: string; type: string }) =>
+  /\.(ppt|pps|pot)[xm]$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
 /** The kind of one file: its leading bytes decide; without a known signature, its MIME type or extension. */
 export function kindOf(file: { name: string; type: string }, head: Uint8Array): FileKind {
   if (hasPdfHeader(head)) return "pdf";
   const sniffed = sniffImageType(head.subarray(0, HEAD_BYTES));
   if (sniffed === "image/heic") return "heic";
   if (sniffed) return "image";
+  if (isPresentation(file)) return "presentation";
   // No signature we know: trust the name and type (the tool then validates for real).
   if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) return "pdf";
   if (file.type === "image/heic" || file.type === "image/heif" || hasHeicExtension(file.name)) return "heic";
@@ -56,6 +63,7 @@ export interface Classification<F> {
   pdfs: F[];
   /** Images, HEIC included, in drop order. */
   images: F[];
+  presentations: F[];
   unsupported: F[];
   /** At least one image and every image is HEIC. */
   allHeic: boolean;
@@ -68,8 +76,9 @@ export function classify<F>(probed: readonly Probed<F>[]): Classification<F> {
   const pdfs = probed.filter((p) => p.kind === "pdf");
   const images = probed.filter((p) => p.kind === "image" || p.kind === "heic");
   const unsupported = probed.filter((p) => p.kind === "unsupported").map((p) => p.file);
+  const presentations = probed.filter((p) => p.kind === "presentation").map((p) => p.file);
   const group: DropGroup =
-    pdfs.length > 0 && images.length > 0
+    [pdfs, images, presentations].filter((l) => l.length > 0).length > 1
       ? "mixed"
       : pdfs.length > 1
         ? "severalPdfs"
@@ -77,11 +86,14 @@ export function classify<F>(probed: readonly Probed<F>[]): Classification<F> {
           ? "onePdf"
           : images.length > 0
             ? "images"
-            : "unsupported";
+            : presentations.length > 0
+              ? "presentations"
+              : "unsupported";
   return {
     group,
     pdfs: pdfs.map((p) => p.file),
     images: images.map((p) => p.file),
+    presentations,
     unsupported,
     allHeic: images.length > 0 && images.every((p) => p.kind === "heic"),
     encrypted: pdfs.some((p) => p.encrypted),
@@ -129,8 +141,9 @@ export function suggestTools<F>(c: Classification<F>): Suggestion<F>[] {
       : c.allHeic
         ? [{ tool: "heicToPdf", files: c.images }, { tool: "imagesToPdf", files: c.images }]
         : [{ tool: "imagesToPdf", files: c.images }];
-  // A mixed drop: Images to PDF (with the images) first, then the PDF tools (with the PDFs).
-  return c.group === "mixed" ? [...images, ...pdfSuggestions(c.pdfs, c.encrypted)] : [...pdfSuggestions(c.pdfs, c.encrypted), ...images];
+  const slides: Suggestion<F>[] = c.presentations.length > 0 ? [{ tool: "powerpointToPdf", files: c.presentations }] : [];
+  // A mixed drop: the converters to PDF first (each with its files), then the PDF tools (with the PDFs).
+  return [...slides, ...images, ...pdfSuggestions(c.pdfs, c.encrypted)];
 }
 
 /** A PDF found by its bytes but not typed as one: retyped (in memory) so the tool's `isPdfFile` check accepts it. */

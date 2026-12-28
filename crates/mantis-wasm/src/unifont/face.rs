@@ -12,7 +12,7 @@ pub(crate) struct Face<'a> {
 }
 
 impl<'a> Face<'a> {
-    fn parse(data: &'a [u8]) -> Option<Self> {
+    pub(crate) fn parse(data: &'a [u8]) -> Option<Self> {
         let hb = rustybuzz::Face::from_slice(data, 0)?;
         // A face without a Unicode cmap can never be picked for a character.
         hb.tables().cmap?;
@@ -29,6 +29,15 @@ impl<'a> Face<'a> {
     /// Ascender in font units (typo metrics when the font asks for them, else hhea).
     pub(crate) fn ascender(&self) -> f64 {
         f64::from(self.hb.ascender())
+    }
+
+    /// Line box of the face in em above and below the baseline, both
+    /// positive, the line gap shared between them.
+    pub(crate) fn line_box(&self) -> (f64, f64) {
+        let em = self.units_per_em();
+        let hhea = self.hb.tables().hhea;
+        let gap = f64::from(hhea.line_gap.max(0)) / 2.0;
+        ((f64::from(hhea.ascender) + gap) / em, (-f64::from(hhea.descender) + gap).max(0.0) / em)
     }
 
     /// Whether the face has a real glyph (not .notdef) for `c`.

@@ -34,6 +34,7 @@ export const PAGE_LOADERS: Record<string, () => Promise<PageModule>> = {
   "/n-up": () => import("./pages/NupPdfPage"),
   "/pdf-to-word": () => import("./pages/PdfToWordPage"),
   "/pdf-to-excel": () => import("./pages/PdfToExcelPage"),
+  "/powerpoint-to-pdf": () => import("./pages/PowerpointToPdfPage"),
   "/pdf-to-markdown": () => import("./pages/PdfToMarkdownPage"),
   "/images-to-pdf": () => import("./pages/ImagesToPdfPage"),
   "/heic-to-pdf": () => import("./pages/HeicToPdfPage"),

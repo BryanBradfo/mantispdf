@@ -108,7 +108,7 @@ describe("service worker options", () => {
     expect(names).toEqual({ fonts: "mantis-fonts-runtime-f0f0f0f0f0", ocr: "mantis-ocr-runtime-0c0c0c0c0c" });
     (
       [
-        ["/fonts-runtime/", names.fonts, 40],
+        ["/fonts-runtime/", names.fonts, 60],
         ["/ocr-runtime/", names.ocr, 30],
       ] as const
     ).forEach(([prefix, cacheName, maxEntries], k) => {

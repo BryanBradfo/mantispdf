@@ -32,6 +32,7 @@ const search: Messages<typeof en> = {
   "kw.pdfToMarkdown": "markdown md texte txt ia convertir",
   "kw.imagesToPdf": "jpg jpeg png photo image scan convertir",
   "kw.heicToPdf": "iphone photo heic heif",
+  "kw.powerpointToPdf": "ppt pptx powerpoint diapositives diaporama présentation keynote impress google slides convertir",
   "kw.extractImages": "images photos extraire enregistrer",
   "kw.editPdf": "modifier éditer texte ajouter image formes dessiner annoter écrire",
   "kw.fillForm": "formulaire champs remplir",

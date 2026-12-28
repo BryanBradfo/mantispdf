@@ -5,15 +5,15 @@ import LoadingRow from "../common/LoadingRow";
 import MetaItems from "../common/MetaItems";
 import { CompactToolCell } from "./ToolCell";
 import { formatBytes, useLocale, useT } from "../../i18n";
-import { classify, classifyFiles, shortName, suggestTools, type Classification } from "../../lib/fileKind";
+import { classify, classifyFiles, PRESENTATION_ACCEPT, shortName, suggestTools, type Classification } from "../../lib/fileKind";
 import { setHandoff } from "../../lib/handoff";
 import { IMAGE_ACCEPT } from "../../lib/heic/detect";
 import { PAGE_ICONS } from "../../lib/pixelIcons";
 import { toolById } from "../../lib/tools";
 import { fileMeta, monoLabel, noticeClass, secondaryButton } from "../../styles/ui";
 
-/** Everything the zone takes: PDFs, images, HEIC (other files are listed as left out). */
-const ACCEPT = `.pdf,application/pdf,${IMAGE_ACCEPT}`;
+/** Everything the zone takes: PDFs, images, HEIC, presentations (other files are listed as left out). */
+const ACCEPT = `.pdf,application/pdf,${IMAGE_ACCEPT},${PRESENTATION_ACCEPT}`;
 /** Names shown in the summary before "and N more". */
 const SHOWN_NAMES = 3;
 type State =
@@ -170,7 +170,7 @@ export default function UniversalDrop() {
               );
             })}
           </ul>
-          <ul data-testid="drop-workflows" className="mt-4 grid grid-cols-1 pl-px pt-px sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {result.pdfs.length + result.images.length > 0 && <ul data-testid="drop-workflows" className="mt-4 grid grid-cols-1 pl-px pt-px sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {/* Several tools in one run: the workflows take the PDFs and the images (each workflow keeps what its first step reads). */}
             <CompactToolCell
               href="/workflows"
@@ -183,7 +183,7 @@ export default function UniversalDrop() {
                 setHandoff("workflows", [...result.pdfs, ...result.images]);
               }}
             />
-          </ul>
+          </ul>}
         </>
       )}
       <p className="mt-5 text-sm leading-relaxed text-ink-2">{t("drop.local")}</p>

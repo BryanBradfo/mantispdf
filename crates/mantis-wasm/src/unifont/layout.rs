@@ -70,9 +70,9 @@ pub(crate) fn layout_text<'a, F: Borrow<Face<'a>>>(
 
 /// Characters no face covers, once each, in text order.
 #[derive(Default)]
-struct Missing {
+pub(crate) struct Missing {
     seen: HashSet<char>,
-    order: Vec<char>,
+    pub(crate) order: Vec<char>,
 }
 
 impl Missing {
@@ -182,7 +182,7 @@ fn shape_line(
 ///
 /// Characters no face covers use the previous face, else face 0, and are
 /// added to `missing` (whitespace and format characters excepted).
-fn assign_faces(faces: &[&Face], para: &str, missing: &mut Missing) -> Vec<usize> {
+pub(super) fn assign_faces(faces: &[&Face], para: &str, missing: &mut Missing) -> Vec<usize> {
     let mut out: Vec<usize> = Vec::with_capacity(para.len());
     let mut prev: Option<usize> = None;
     // The current base character and its marks so far, from byte `cluster_at`.
@@ -231,7 +231,7 @@ fn is_format(c: char) -> bool {
 }
 
 /// Splits `range` of `text` into maximal ranges whose characters share `key(byte)`.
-fn split_runs<K: PartialEq>(text: &str, range: Range<usize>, key: impl Fn(usize) -> K) -> Vec<Range<usize>> {
+pub(super) fn split_runs<K: PartialEq>(text: &str, range: Range<usize>, key: impl Fn(usize) -> K) -> Vec<Range<usize>> {
     let mut runs = Vec::new();
     let mut current: Option<(K, usize)> = None;
     for (i, _) in text[range.clone()].char_indices() {
@@ -252,7 +252,7 @@ fn split_runs<K: PartialEq>(text: &str, range: Range<usize>, key: impl Fn(usize)
 
 /// Shaped glyphs of `piece` in points, each cluster's text on its first glyph
 /// in logical order (the last in visual order for RTL).
-fn to_glyphs(text: &str, piece: Range<usize>, shaped: &[ShapedGlyph], rtl: bool, scale: f64) -> Vec<Glyph> {
+pub(super) fn to_glyphs(text: &str, piece: Range<usize>, shaped: &[ShapedGlyph], rtl: bool, scale: f64) -> Vec<Glyph> {
     let mut starts: Vec<usize> = shaped.iter().map(|g| g.cluster).filter(|c| piece.contains(c)).collect();
     starts.sort_unstable();
     starts.dedup();

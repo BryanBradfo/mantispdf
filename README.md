@@ -12,7 +12,7 @@
 
 <p align="center"><b><a href="https://mantispdf.bradfo.me/">mantispdf.bradfo.me</a></b></p>
 
-**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 32 tools, from
+**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 33 tools, from
 merging and compressing to editing, filling forms, true redaction, OCR and comparing two PDFs. Every file is processed on
 your device by a Rust engine compiled to WebAssembly. Nothing is uploaded.
 
@@ -41,6 +41,7 @@ The hosted site uses Vercel's cookieless page-view analytics. Your documents are
 | Remove Pages | PDF to Markdown (or plain text) | Page Numbers | Remove Metadata | |
 | Extract Pages | Images to PDF | Header & Footer | Edit Metadata | |
 | | HEIC to PDF (iPhone photos) | Bates Numbering | | |
+| | PowerPoint to PDF (.pptx) | | | |
 | | Extract Images | | | |
 | | Crop PDF | | | |
 | | Resize Pages | | | |
@@ -62,6 +63,9 @@ A few that go further than most online tools:
 - **PDF to Excel** finds tables drawn with lines and tables of aligned text without any line (bank
   statements, price lists), joins a table that goes on over a page break, and writes real numbers and
   dates (decimal mark and day order decided per column; codes and IBANs stay text) to an .xlsx or CSV.
+- **PowerPoint to PDF** draws .pptx slides itself, with no Office and no server: themes and layouts, shapes,
+  gradients, tables, charts, SmartArt, selectable text in fonts with the same widths as Calibri, Arial or
+  Times, links and bookmarks. It lists what it had to replace or leave out.
 
 ## Tech stack
 

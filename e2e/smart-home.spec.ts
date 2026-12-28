@@ -68,7 +68,7 @@ test.describe("universal drop", () => {
     await expect(links.first()).toHaveAccessibleName(/PDF to Word/);
     await expect(result(page).getByTestId("drop-tools").getByRole("link", { name: /^Compare PDF/ })).toContainText("Needs 2 PDFs");
     // The grid below stays as it was.
-    await expect(page.locator("#tools").getByRole("link")).toHaveCount(32);
+    await expect(page.locator("#tools").getByRole("link")).toHaveCount(33);
 
     await toolLink(page, "PDF to Word").click();
     await expect(page).toHaveURL(/\/pdf-to-word$/);
@@ -213,7 +213,7 @@ test.describe("Ctrl+K search", () => {
     await page.goto("/");
     await page.getByTestId("header-search").click();
     const dialog = page.getByRole("dialog", { name: "Search tools" });
-    await expect(dialog.getByRole("option")).toHaveCount(32);
+    await expect(dialog.getByRole("option")).toHaveCount(33);
     await page.keyboard.type("fusionner");
     await expect(dialog.getByRole("option").first()).toContainText("Merge PDF");
     await page.keyboard.type("zzzz");

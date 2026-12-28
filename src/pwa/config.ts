@@ -72,7 +72,7 @@ export interface PwaBuildIds {
 }
 
 /**
- * Same-origin runtime folders fetched on first use, never precached (fonts 33 MB, OCR 24 MB). Their file
+ * Same-origin runtime folders fetched on first use, never precached (fonts 41 MB, OCR 24 MB). Their file
  * names never change (fonts.json, worker.min.js, core/*, NotoSans*.ttf, *.traineddata.gz), so the cache
  * NAME carries the folder's content id: when a deploy changes any file, the new worker uses a new, empty
  * cache (files are fetched again on first use) and the cleanup script deletes the older ones on activate.
@@ -181,7 +181,7 @@ export function workboxOptions(ids: PwaBuildIds) {
       {
         urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => sameOrigin && url.pathname.startsWith("/fonts-runtime/"),
         handler: "CacheFirst" as const,
-        options: runtimeCacheOptions(names.fonts, 40),
+        options: runtimeCacheOptions(names.fonts, 60),
       },
       {
         urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) => sameOrigin && url.pathname.startsWith("/ocr-runtime/"),

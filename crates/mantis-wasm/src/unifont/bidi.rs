@@ -1,7 +1,7 @@
 //! Bidi analysis of one paragraph (UAX 9) and visual runs per line.
 
 use std::ops::Range;
-use unicode_bidi::ParagraphBidiInfo;
+use unicode_bidi::{Level, ParagraphBidiInfo};
 
 /// Bidi levels of one paragraph, its direction from the first strong
 /// character (rule P2).
@@ -12,7 +12,14 @@ pub(crate) struct Paragraph<'t> {
 impl<'t> Paragraph<'t> {
     /// `text` holds no paragraph separator (the caller splits on them).
     pub(crate) fn new(text: &'t str) -> Self {
-        Paragraph { info: ParagraphBidiInfo::new(text, None) }
+        Self::directed(text, None)
+    }
+
+    /// Like `new`, with the direction given by the document (`Some(rtl)`)
+    /// instead of read from the text.
+    pub(crate) fn directed(text: &'t str, rtl: Option<bool>) -> Self {
+        let level = rtl.map(|r| if r { Level::rtl() } else { Level::ltr() });
+        Paragraph { info: ParagraphBidiInfo::new(text, level) }
     }
 
     pub(crate) fn rtl(&self) -> bool {
