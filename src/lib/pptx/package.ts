@@ -50,7 +50,11 @@ export class OfficePackage {
   private readonly relations = new Map<string, Map<string, Rel>>();
   private used = 0;
 
-  constructor(private readonly data: Uint8Array) {
+  /** `knows`: the newer drawing features (`mc:Choice`) the caller draws itself. */
+  constructor(
+    private readonly data: Uint8Array,
+    private readonly knows?: (requires: string) => boolean,
+  ) {
     if (CFB.every((b, i) => data[i] === b)) {
       // A password-protected file wraps the package in an "EncryptedPackage" stream (UTF-16 name).
       const name = [..."EncryptedPackage"].flatMap((c) => [c.charCodeAt(0), 0]);
@@ -96,7 +100,7 @@ export class OfficePackage {
     if (el === undefined) {
       const bytes = this.bytes(path);
       try {
-        el = bytes ? parseXml(decodeXml(bytes)) : null;
+        el = bytes ? parseXml(decodeXml(bytes), this.knows) : null;
       } catch {
         el = null;
       }

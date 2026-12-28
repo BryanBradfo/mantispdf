@@ -89,11 +89,15 @@ const MAX_TILES = 2500;
 /** Draws on the writer's current page in points, the y axis going down from the top left. */
 export class Canvas {
   private page: Matrix = IDENTITY;
+  /** Heights of the pages links may point into; `begin` fills them in as it goes. */
+  heights: number[] = [];
+  private pages = 0;
   constructor(readonly writer: Writer) {}
 
   begin(width: number, height: number, title: string): void {
     this.writer.begin_page(width, height, title);
     this.page = [1, 0, 0, -1, 0, height];
+    this.heights[this.pages++] = height;
   }
 
   private alpha(fill: number, stroke = fill): string {
@@ -241,11 +245,13 @@ export class Canvas {
     );
   }
 
-  link(m: Matrix, box: Box, target: { url: string } | { page: number }): void {
+  /** `y`: the height to show on the page, from its top. */
+  link(m: Matrix, box: Box, target: { url: string } | { page: number; y?: number }): void {
     const p = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => apply(multiply(this.page, m), box.x + box.w * i, box.y + box.h * j));
     const [xs, ys] = [p.map((q) => q[0]), p.map((q) => q[1])];
     const rect = Float64Array.from([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
     if ("url" in target) this.writer.link_url(rect, target.url);
+    else if (target.y !== undefined) this.writer.link_place(rect, target.page, this.heights[target.page] - target.y);
     else this.writer.link_page(rect, target.page);
   }
 }

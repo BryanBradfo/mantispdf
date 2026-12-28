@@ -34,6 +34,8 @@ const FAMILIES = [
   ["tinos", "Tinos", "Tinos", [400, 700], true],
   ["caladea", "Caladea", "Caladea", [400, 700], true],
   ["gelasio", "Gelasio", "Gelasio", [400, 700], true],
+  // Word to PDF: formulas (Cambria Math has no free twin).
+  ["stix-two-math", "STIXTwoMath", "STIX Two Math", [400]],
 ];
 
 const WEIGHT_DIR = { 400: "400Regular", 700: "700Bold" };

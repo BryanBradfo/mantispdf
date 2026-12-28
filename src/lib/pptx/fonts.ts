@@ -32,7 +32,7 @@ const FONTS: Record<string, Match> = {
   arial: exact(SANS), arimo: exact(SANS), helvetica: exact(SANS), "liberation sans": exact(SANS),
   "helvetica neue": near(SANS), "arial narrow": near(SANS, 0.82), "arial black": near(SANS, 1.16, true),
   "times new roman": exact(SERIF), times: exact(SERIF), tinos: exact(SERIF), "liberation serif": exact(SERIF),
-  cambria: exact("Caladea"), caladea: exact("Caladea"), "cambria math": near("Caladea"), georgia: exact("Gelasio"), gelasio: exact("Gelasio"),
+  cambria: exact("Caladea"), caladea: exact("Caladea"), "cambria math": near("Caladea"), "stix two math": exact("STIX Two Math"), georgia: exact("Gelasio"), gelasio: exact("Gelasio"),
   "courier new": exact(MONO), courier: exact(MONO), "noto sans mono": exact(MONO), consolas: near(MONO, 0.916), "lucida console": exact(MONO), menlo: exact(MONO), monaco: exact(MONO),
   "noto sans": exact("Noto Sans"), "noto serif": exact("Noto Serif"), "open sans": near("Noto Sans", 0.99), "segoe ui": near("Noto Sans", 0.94),
   "segoe ui light": near("Noto Sans", 0.92), "segoe ui semibold": near("Noto Sans", 0.96, true), "segoe ui semilight": near("Noto Sans", 0.93),
@@ -169,7 +169,7 @@ export class FontBook {
           : ["SC", "TC", "JP", "KR"];
     const chain = [
       family,
-      ...(serif ? [SERIF, "Noto Serif"] : [SANS]).concat("Noto Sans", MONO, "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", ...cjk.map((f) => `Noto Sans ${f}`)).map((f) => this.entry(f, bold, spec.italic)),
+      ...(serif ? [SERIF, "Noto Serif"] : [SANS]).concat("Noto Sans", MONO, "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Thai", ...cjk.map((f) => `Noto Sans ${f}`), "STIX Two Math").map((f) => this.entry(f, bold, spec.italic)),
     ].filter((f): f is FontEntry => f !== undefined);
     const find = (cp: number) => chain.find((f) => fontCovers(f, cp));
 
