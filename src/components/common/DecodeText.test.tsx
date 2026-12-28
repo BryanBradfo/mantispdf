@@ -50,6 +50,16 @@ describe("DecodeText", () => {
     expect(el.querySelector("h1")!.textContent).toBe(TEXT);
   });
 
+  it("is transparent to the pointer in a link, running or not: WebKit drops a click whose target changes meanwhile", () => {
+    reducedMotion(false);
+    vi.useFakeTimers();
+    const el = mount(<a href="/merge"><DecodeText text="Merge PDF" trigger="hover" /></a>);
+    const link = el.querySelector("a")!;
+    expect(link.firstElementChild!.classList.contains("pointer-events-none")).toBe(true);
+    act(() => link.dispatchEvent(new Event("pointerenter")));
+    expect(overlay(el)!.classList.contains("pointer-events-none")).toBe(true);
+  });
+
   it("decodes once on mount, then settles on the final text within 600 ms", () => {
     reducedMotion(false);
     vi.useFakeTimers();
