@@ -16,6 +16,7 @@ import pdfToMarkdown from "./pdfToMarkdown";
 import pdfToWord from "./pdfToWord";
 import pdfToExcel from "./pdfToExcel";
 import powerpointToPdf from "./powerpointToPdf";
+import wordToPdf from "./wordToPdf";
 import removePages from "./removePages";
 import resize from "./resize";
 import rotate from "./rotate";
@@ -62,6 +63,7 @@ export const en = {
   pdfToWord,
   pdfToExcel,
   powerpointToPdf,
+  wordToPdf,
   imagesToPdf,
   heicToPdf,
   extractImages,

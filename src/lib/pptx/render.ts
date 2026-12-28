@@ -1,7 +1,7 @@
 import { gunzipSync } from "fflate";
 import { shade, type Box, type Canvas, type Paint } from "./canvas";
 import { drawChart } from "./chart";
-import { readColour, WHITE } from "./colour";
+import { readColour, WHITE, type Colour } from "./colour";
 import { Drawing } from "./drawing";
 import type { FontBook } from "./fonts";
 import { shapeGeometry } from "./geometry";
@@ -9,14 +9,14 @@ import { chain, IDENTITY, multiply, rotate, scale, translate, type Matrix } from
 import type { Dib } from "./dib";
 import { readTiff } from "./tiff";
 import { readMetafile } from "./metafile";
-import { FontLoadError, PptxError, type OfficePackage } from "./package";
+import { FontLoadError, OfficeError, type OfficePackage } from "./package";
 import { fillElement, readFill, readLine, styleFill, type PaintContext, type Shown, type Soft } from "./paint";
 import { Path } from "./path";
 import type { Outline, Shape } from "./presets";
 import { drawTable } from "./table";
 import { drawBody, type TextBase, type TextContext } from "./text";
 import { colourContext, Theme } from "./theme";
-import type { El } from "./xml";
+import { El } from "./xml";
 
 const EMU = 12_700;
 
@@ -284,6 +284,15 @@ export interface Deck {
   pages: Map<string, number>;
 }
 
+/** What another kind of document (Word) gives in place of slides, layouts and masters. */
+export interface Host {
+  theme: Theme;
+  /** Colour names of the document (`clrSchemeMapping`). */
+  map: El | undefined;
+  /** Draws the text of a shape, which is written in the document's own way. */
+  text(shape: El, box: Box, m: Matrix, colour: Colour | undefined): Promise<void>;
+}
+
 /** Placeholder kinds that share a parent on the master. */
 const MASTER_KIND: Record<string, string> = { ctrTitle: "title", subTitle: "body", obj: "body", tbl: "body", chart: "body", dgm: "body", media: "body", clipArt: "body", pic: "body", vertTitle: "title", vertBody: "body" };
 const kindOf = (ph: El) => ph.str("type") ?? "obj";
@@ -333,6 +342,7 @@ export class SlideRenderer {
     private readonly part: string,
     root: El,
     private readonly number: number,
+    private readonly host?: Host,
   ) {
     const { pkg, pictures } = deck;
     const layoutPart = pkg.relOfType(part, "slideLayout");
@@ -342,7 +352,7 @@ export class SlideRenderer {
     const themeRoot = themePart ? pkg.part(themePart) : undefined;
     const sheet = (p: string, r: El, map: El | undefined): Sheet => {
       const over = pkg.relOfType(p, "themeOverride");
-      const theme = new Theme(themeRoot, over ? pkg.part(over) : undefined);
+      const theme = host?.theme ?? new Theme(themeRoot, over ? pkg.part(over) : undefined);
       return { part: p, root: r, paint: { ...colourContext(theme, map), theme, image: (blip, box, tiled, soft) => pictures.load(p, blip, box, tiled, soft) } };
     };
     const clrMap = master?.at("clrMap");
@@ -353,7 +363,7 @@ export class SlideRenderer {
     if (layoutPart && !layout) deck.losses.shapes++;
     this.master = master && masterPart ? sheet(masterPart, master, clrMap) : undefined;
     this.layout = layout && layoutPart ? sheet(layoutPart, layout, override(layout) ?? clrMap) : undefined;
-    this.slide = sheet(part, root, override(root) ?? override(layout) ?? clrMap);
+    this.slide = sheet(part, root, override(root) ?? override(layout) ?? host?.map ?? clrMap);
     const showsMaster = root.bool("showMasterSp") !== false;
     this.sheets = [
       ...(showsMaster && this.master && layout?.bool("showMasterSp") !== false ? [this.master] : []),
@@ -361,6 +371,17 @@ export class SlideRenderer {
       this.slide,
     ];
   }
+
+  /** Draws one element of a document in the box `w` by `h` whose top left corner is the origin of `m`. */
+  async place(el: El, m: Matrix, w: number, h: number): Promise<void> {
+    const holder = el.any("spPr", "grpSpPr") ?? el;
+    const f = frameOf(holder.at("xfrm"));
+    const inner = f ? chain(m, scale(f.w > 0 ? w / f.w : 1, f.h > 0 ? h / f.h : 1), translate(-f.x, -f.y)) : m;
+    this.fallback = f ? undefined : { x: 0, y: 0, w, h, m: IDENTITY };
+    await this.tree(this.slide, new El("", {}, [el]), inner, this.slide.paint);
+  }
+  /** The frame of an element that does not say its own. */
+  private fallback: ReturnType<typeof frameOf> | undefined;
 
   /** The slide's title, for the bookmarks. */
   static title(root: El): string {
@@ -406,12 +427,19 @@ export class SlideRenderer {
 
   private async tree(sheet: Sheet, tree: El | undefined, m: Matrix, paint: PaintContext): Promise<void> {
     for (const el of tree?.kids ?? []) {
-      if (!["sp", "pic", "cxnSp", "grpSp", "graphicFrame"].includes(el.name)) continue;
+      if (el.name === "wpc") {
+        // A drawing canvas: its shapes are placed from its corner.
+        this.fallback = undefined;
+        await this.tree(sheet, el, m, paint);
+        continue;
+      }
+      if (!["sp", "wsp", "pic", "cxnSp", "grpSp", "wgp", "graphicFrame"].includes(el.name)) continue;
       const nv = el.kids.find((k) => k.name.startsWith("nv"));
       if (nv?.at("cNvPr")?.bool("hidden")) continue;
       // Placeholders of layouts and masters are only models for those of the slide.
       if (sheet !== this.slide && placeholder(el)) continue;
-      if (el.name === "grpSp") {
+      if (el.name === "grpSp" || el.name === "wgp") {
+        this.fallback = undefined;
         await this.group(sheet, el, m, paint);
         continue;
       }
@@ -420,7 +448,7 @@ export class SlideRenderer {
         else await this.shape(sheet, el, m, paint);
       } catch (e) {
         // One damaged element does not cost the rest of the deck.
-        if (e instanceof PptxError || e instanceof FontLoadError) throw e;
+        if (e instanceof OfficeError || e instanceof FontLoadError) throw e;
         this.deck.losses.shapes++;
       }
     }
@@ -494,7 +522,7 @@ export class SlideRenderer {
     const parents = this.parents(sheet, el);
     const spPr = el.at("spPr");
     const props = [spPr, ...parents.map((p) => p.at("spPr"))];
-    const f = frameOf(props.find((p) => p?.at("xfrm", "ext"))?.at("xfrm"));
+    const f = frameOf(props.find((p) => p?.at("xfrm", "ext"))?.at("xfrm")) ?? this.fallback;
     if (!f) return;
     const { m, w, h } = settle(multiply(outer, f.m), f.w, f.h);
     const box: Box = { x: 0, y: 0, w, h };
@@ -564,14 +592,13 @@ export class SlideRenderer {
     if (target) canvas.link(m, box, target);
 
     const body = el.at("txBody");
-    if (!body) return;
+    const foreign = this.host && el.at("txbx") ? this.host : undefined;
+    if (!body && !foreign) return;
     const ph = placeholder(el);
     const kind = ph ? kindOf(parents[0] ? (placeholder(parents[0]) ?? ph) : ph) : undefined;
     const fontRef = style?.at("fontRef");
     const fontIdx = fontRef?.str("idx");
     const base: TextBase = { colour: styleColour("fontRef"), ...(fontIdx === "major" ? { font: "+mj-lt" } : fontIdx === "minor" ? { font: "+mn-lt" } : {}) };
-    const ctx = this.text(sheet, paint, parents.map((p) => p.at("txBody", "lstStyle")), kind, base);
-    const bodies = [body.at("bodyPr"), ...parents.map((p) => p.at("txBody", "bodyPr"))];
     // SmartArt says where its text goes; other shapes through their outline.
     const own = frameOf(el.at("txXfrm"));
     let [l, t, r, b] = geometry.shape.text ?? [0, 0, w, h];
@@ -586,7 +613,11 @@ export class SlideRenderer {
       place = chain(place, translate(width, 0), scale(-1, 1));
       [l, r] = [width - r, width - l];
     }
-    await drawBody(canvas, body, bodies, ctx, { box: { x: l, y: t, w: r - l, h: b - t }, m: place });
+    const room = { x: l, y: t, w: r - l, h: b - t };
+    if (foreign) await foreign.text(el, room, place, base.colour);
+    if (!body) return;
+    const ctx = this.text(sheet, paint, parents.map((p) => p.at("txBody", "lstStyle")), kind, base);
+    await drawBody(canvas, body, [body.at("bodyPr"), ...parents.map((p) => p.at("txBody", "bodyPr"))], ctx, { box: room, m: place });
   }
 
   /** The effects of a shape, its own or its theme's. */
@@ -619,7 +650,7 @@ export class SlideRenderer {
 
   private async frame(sheet: Sheet, el: El, outer: Matrix, paint: PaintContext): Promise<void> {
     const { canvas, pkg, losses, tableStyles } = this.deck;
-    const f = frameOf(el.at("xfrm") ?? this.parents(sheet, el)[0]?.at("spPr", "xfrm"));
+    const f = frameOf(el.at("xfrm") ?? this.parents(sheet, el)[0]?.at("spPr", "xfrm")) ?? this.fallback;
     const data = el.at("graphic", "graphicData");
     if (!f || !data) return;
     const { m, w, h } = settle(multiply(outer, f.m), f.w, f.h);

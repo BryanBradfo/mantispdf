@@ -83,6 +83,7 @@
     "@expo-google-fonts/noto-sans-tc": "0.4.4",
     "@expo-google-fonts/noto-sans-thai": "0.4.2",
     "@expo-google-fonts/noto-serif": "0.4.2",
+    "@expo-google-fonts/stix-two-math": "0.4.0",
     "@expo-google-fonts/tinos": "0.4.2",
     "@fontsource/oswald": "5.3.0",
     "@playwright/test": "^1.60.0",

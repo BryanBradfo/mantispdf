@@ -29,6 +29,19 @@ pub(crate) fn shape(
     rtl: bool,
     budget: &mut ShapeBudget,
 ) -> Result<Vec<ShapedGlyph>, LayoutError> {
+    shape_with(face, text, range, context, rtl, &[], budget)
+}
+
+/// The same with some font features turned on or off.
+pub(crate) fn shape_with(
+    face: &Face,
+    text: &str,
+    range: Range<usize>,
+    context: Range<usize>,
+    rtl: bool,
+    features: &[rustybuzz::Feature],
+    budget: &mut ShapeBudget,
+) -> Result<Vec<ShapedGlyph>, LayoutError> {
     let run = &text[range.clone()];
     budget.spend(run.chars().count())?;
     let mut buffer = rustybuzz::UnicodeBuffer::new();
@@ -41,7 +54,7 @@ pub(crate) fn shape(
     buffer.set_post_context(&after[..post_end]);
     buffer.guess_segment_properties();
     buffer.set_direction(if rtl { rustybuzz::Direction::RightToLeft } else { rustybuzz::Direction::LeftToRight });
-    let out = rustybuzz::shape(&face.hb, &[], buffer);
+    let out = rustybuzz::shape(&face.hb, features, buffer);
     Ok(out
         .glyph_infos()
         .iter()

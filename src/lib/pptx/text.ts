@@ -393,7 +393,7 @@ export class TextBody {
       Float64Array.from([wide(firstWidth), wide(width), firstX, x, p.defaultTab]),
       Float64Array.from(p.tabs),
       p.rtl ? 1 : 0,
-      justify,
+      justify ? 0 : -1,
     );
     let i = 0;
     const next = () => out[i++];

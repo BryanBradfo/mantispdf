@@ -92,8 +92,8 @@ describe("search dialog", () => {
     const list = document.getElementById(input().getAttribute("aria-controls")!)!;
     expect(list.getAttribute("role")).toBe("listbox");
     expect(input().getAttribute("aria-expanded")).toBe("true");
-    // Empty query: all 33 tools, the first one active.
-    expect(options()).toHaveLength(33);
+    // Empty query: all 34 tools, the first one active.
+    expect(options()).toHaveLength(34);
     expect(activeOption()).toBe(options()[0]);
     expect(options()[0].getAttribute("aria-selected")).toBe("true");
 
@@ -177,7 +177,7 @@ describe("search dialog", () => {
     expect(activeOption()).toBe(first);
     key(input(), "ArrowUp"); // wraps to the last
     expect(activeOption()).toBe(options()[options().length - 1]);
-    await type("docx");
+    await type("editable docx");
     expect(options()).toHaveLength(1);
     key(input(), "Enter");
     expect(where()).toBe("/pdf-to-word");

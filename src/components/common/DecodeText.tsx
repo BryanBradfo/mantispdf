@@ -27,6 +27,9 @@ function motionAllowed(): boolean {
  * glyph through CSS generated content (`data-decode`), which never reaches `textContent`.
  */
 export default function DecodeText({ text, trigger, className = "" }: Props) {
+  // Inside a link or button the pointer sees that host, never the title: WebKit drops a click when the
+  // element under the pointer changes between mousedown and mouseup, as the glyphs below come and go.
+  const rootClass = [trigger === "hover" && "pointer-events-none", className].filter(Boolean).join(" ") || undefined;
   const rootRef = useRef<HTMLSpanElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const [frame, setFrame] = useState<string | null>(null);
@@ -77,7 +80,7 @@ export default function DecodeText({ text, trigger, className = "" }: Props) {
 
   if (frame === null) {
     return (
-      <span ref={rootRef} className={className || undefined}>
+      <span ref={rootRef} className={rootClass}>
         {text}
       </span>
     );
@@ -86,7 +89,7 @@ export default function DecodeText({ text, trigger, className = "" }: Props) {
   // transparent (so widths and line breaks stay those of the final text) under an aria-hidden glyph.
   const glyphs = Array.from(frame);
   return (
-    <span ref={rootRef} data-decoding="" className={className || undefined}>
+    <span ref={rootRef} data-decoding="" className={rootClass}>
       {Array.from(text).map((ch, i) =>
         glyphs[i] === ch ? (
           ch
@@ -96,7 +99,7 @@ export default function DecodeText({ text, trigger, className = "" }: Props) {
             <span
               aria-hidden="true"
               data-decode={glyphs[i]}
-              className="pointer-events-none absolute inset-0 text-center leading-[normal] after:content-[attr(data-decode)]"
+              className="absolute inset-0 text-center leading-[normal] after:content-[attr(data-decode)]"
             />
           </span>
         ),

@@ -2,14 +2,15 @@
  * A small XML reader for Office files (there is no DOMParser in a worker). Names lose their prefix
  * (`a:off` and a strict file's own prefix both read `off`), attributes keep theirs (`r:id`).
  * `mc:AlternateContent` is resolved while reading: the Fallback when there is one (what programs that
- * do not know the newer feature must draw, usually a picture), else the first Choice.
+ * do not know the newer feature must draw, usually a picture), else the first Choice. A reader that
+ * draws some newer features itself names them in `knows`.
  */
 export class El {
-  readonly kids: El[] = [];
   text = "";
   constructor(
     readonly name: string,
     readonly attrs: Readonly<Record<string, string>>,
+    readonly kids: El[] = [],
   ) {}
 
   /** The first child called `name`, or following a path of names. */
@@ -98,7 +99,7 @@ function attributes(tag: string, at: number): Record<string, string> {
   }
 }
 
-export function parseXml(source: string): El {
+export function parseXml(source: string, knows: (requires: string) => boolean = () => false): El {
   const root = new El("", {});
   const stack: El[] = [root];
   let count = 0;
@@ -124,7 +125,8 @@ export function parseXml(source: string): El {
       const done = stack.pop()!;
       if (done.name === "AlternateContent") {
         const fallback = done.at("Fallback");
-        const pick = fallback && fallback.kids.length > 0 ? fallback : done.at("Choice");
+        const known = done.all("Choice").find((c) => (c.str("Requires") ?? "").split(/\s+/).every((r) => r !== "" && knows(r)));
+        const pick = known ?? (fallback && fallback.kids.length > 0 ? fallback : done.at("Choice"));
         top().kids.push(...(pick?.kids ?? []));
       } else top().kids.push(done);
     } else {

@@ -32,6 +32,7 @@ export default {
   "kw.pdfToMarkdown": "markdown md text txt ai llm convert",
   "kw.imagesToPdf": "jpg jpeg png photo picture scan convert",
   "kw.heicToPdf": "iphone photo heic heif",
+  "kw.wordToPdf": "doc docx word document letter report pages google docs writer convert",
   "kw.powerpointToPdf": "ppt pptx powerpoint slides presentation keynote impress google slides convert",
   "kw.extractImages": "pictures photos save images",
   "kw.editPdf": "text add image shapes draw annotate write",

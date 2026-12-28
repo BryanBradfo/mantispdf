@@ -26,7 +26,7 @@ interface DropZoneProps {
   /** File input accept filter; defaults to PDFs. */
   accept?: string;
   /** What the prompt asks for (default PDFs); `hint` overrides the line under it ("PDF files"). */
-  kind?: "pdf" | "image" | "presentation";
+  kind?: "pdf" | "image" | "document" | "presentation";
   hint?: string;
   /** The tool's real size limit in MB, shown in the default PDF hint ("PDF files", "up to 64 MB" as separate items). */
   maxMb?: number;
@@ -155,8 +155,8 @@ export default function DropZone({
   );
 
   const image = kind === "image";
-  const slides = kind === "presentation";
-  const kindHint = t(slides ? "dropHintPresentation" : "dropHintPdf");
+  const office = kind === "document" ? "Document" : kind === "presentation" ? "Presentation" : undefined;
+  const kindHint = t(office ? `dropHint${office}` : "dropHintPdf");
   const hintText = hint ?? (maxMb ? (
     <MetaItems>
       {kindHint}
@@ -187,7 +187,7 @@ export default function DropZone({
             <p className="text-sm">
               <Trans
                 ns="common"
-                k={slides ? "dropPresentation" : image ? (multiple ? "dropImages" : "dropImage") : multiple ? "dropPdfs" : "dropPdf"}
+                k={office ? `drop${office}` : image ? (multiple ? "dropImages" : "dropImage") : multiple ? "dropPdfs" : "dropPdf"}
                 components={{ browse: (c) => <span className="underline decoration-1 underline-offset-4">{c}</span> }}
               />
             </p>
@@ -196,10 +196,10 @@ export default function DropZone({
           <>
             <PixelIcon icon={PAGE_ICONS.fileUp} className="mb-6 h-12 w-12 sm:h-16 sm:w-16" />
             <span data-testid="drop-button" className={buttonFace(dragging)}>
-              {chooseLabel ?? t(slides ? "dropChoosePresentation" : image ? (multiple ? "dropChooseImages" : "dropChooseImage") : multiple ? "dropChoosePdfs" : "dropChoosePdf")}
+              {chooseLabel ?? t(office ? `dropChoose${office}` : image ? (multiple ? "dropChooseImages" : "dropChooseImage") : multiple ? "dropChoosePdfs" : "dropChoosePdf")}
             </span>
             <span className={`mt-3 block text-sm ${dragging ? "text-paper" : "text-ink-2"}`}>
-              {promptLabel ?? t(slides ? "dropOrPresentation" : multiple ? "dropOrMany" : image ? "dropOrImage" : "dropOrPdf")}
+              {promptLabel ?? t(office ? `dropOr${office}` : multiple ? "dropOrMany" : image ? "dropOrImage" : "dropOrPdf")}
             </span>
           </>
         )}

@@ -11,7 +11,7 @@ const powerpointToPdf: Messages<typeof en> = {
   tooLarge: "{name} dépasse {max}\u00a0Mo. PowerPoint en PDF accepte des fichiers jusqu’à {max}\u00a0Mo.",
   legacy: "{name} est un ancien fichier .ppt. Ouvrez-le dans PowerPoint, Keynote, Google Slides ou LibreOffice, enregistrez-le en .pptx et réessayez.",
   encrypted: "{name} est protégé par un mot de passe. Ouvrez-le dans PowerPoint, retirez le mot de passe et réessayez.",
-  notPptx: "{name} n’est pas une présentation PowerPoint (.pptx), ou il est endommagé.",
+  wrongType: "{name} n’est pas une présentation PowerPoint (.pptx), ou il est endommagé.",
   tooBig: "{name} contient trop de données pour être converti ici.",
   noSlides: "{name} n’a aucune diapositive à convertir.",
   onlyHidden: "Toutes les diapositives de {name} sont masquées.",

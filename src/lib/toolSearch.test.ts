@@ -30,8 +30,8 @@ describe("searchTools", () => {
   });
 
   it("EN: titles and keywords", () => {
-    expect(searchTools(EN, "word")[0]).toBe("pdfToWord");
-    expect(searchTools(EN, "docx")).toEqual(["pdfToWord"]);
+    expect(searchTools(EN, "word").slice(0, 2)).toEqual(["wordToPdf", "pdfToWord"]);
+    expect(searchTools(EN, "docx").sort()).toEqual(["pdfToWord", "wordToPdf"]);
     expect(searchTools(EN, "password")).toEqual(expect.arrayContaining(["encrypt", "unlock"]));
     expect(searchTools(EN, "iphone")).toEqual(["heicToPdf"]);
     expect(searchTools(EN, "black out")).toEqual(["redact"]);

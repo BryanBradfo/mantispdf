@@ -68,7 +68,7 @@ test.describe("universal drop", () => {
     await expect(links.first()).toHaveAccessibleName(/PDF to Word/);
     await expect(result(page).getByTestId("drop-tools").getByRole("link", { name: /^Compare PDF/ })).toContainText("Needs 2 PDFs");
     // The grid below stays as it was.
-    await expect(page.locator("#tools").getByRole("link")).toHaveCount(33);
+    await expect(page.locator("#tools").getByRole("link")).toHaveCount(34);
 
     await toolLink(page, "PDF to Word").click();
     await expect(page).toHaveURL(/\/pdf-to-word$/);
@@ -142,7 +142,7 @@ test.describe("universal drop", () => {
   test("unsupported files: a notice lists what works; Choose other files goes back", async ({ page }) => {
     await page.goto("/");
     await dropFiles(page, [textFile("notes.txt", "hello")]);
-    await expect(result(page).getByTestId("drop-unsupported")).toContainText("MantisPDF takes PDF files and images");
+    await expect(result(page).getByTestId("drop-unsupported")).toContainText("MantisPDF takes PDF files, images");
     await expect(result(page).getByTestId("drop-tools")).toHaveCount(0);
     await result(page).getByRole("button", { name: "Choose other files" }).click();
     await expect(page.getByTestId("universal-drop").locator('input[type="file"]')).toBeFocused();
@@ -154,7 +154,7 @@ test.describe("universal drop", () => {
       { name: "alpha.pdf", mimeType: "application/pdf", buffer: readFileSync(fx("alpha.pdf")) },
       { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") },
     ]);
-    await expect(result(page).getByText("1 file is left out, it is not a PDF or an image: notes.txt.")).toBeVisible();
+    await expect(result(page).getByText("1 file is left out, it cannot be opened here: notes.txt.")).toBeVisible();
   });
 
   test("Ctrl+V with a screenshot on the home page shows the image tools", async ({ page }) => {
@@ -213,7 +213,7 @@ test.describe("Ctrl+K search", () => {
     await page.goto("/");
     await page.getByTestId("header-search").click();
     const dialog = page.getByRole("dialog", { name: "Search tools" });
-    await expect(dialog.getByRole("option")).toHaveCount(33);
+    await expect(dialog.getByRole("option")).toHaveCount(34);
     await page.keyboard.type("fusionner");
     await expect(dialog.getByRole("option").first()).toContainText("Merge PDF");
     await page.keyboard.type("zzzz");
