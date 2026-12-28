@@ -29,8 +29,8 @@ const home: Messages<typeof en> = {
   "drop.mixed": "Chaque outil ne reçoit que les fichiers qu’il accepte.",
   "drop.firstOnly": "Les outils qui prennent un seul PDF ouvrent le premier.",
   "drop.ignored": {
-    one: "{count}\u00a0fichier est écarté, ce n’est ni un PDF ni une image\u00a0: {names}.",
-    other: "{count}\u00a0fichiers sont écartés, ce ne sont ni des PDF ni des images\u00a0: {names}.",
+    one: "{count}\u00a0fichier est écarté, il ne peut pas être ouvert ici\u00a0: {names}.",
+    other: "{count}\u00a0fichiers sont écartés, ils ne peuvent pas être ouverts ici\u00a0: {names}.",
   },
   "drop.unsupported": "Aucun de ces fichiers ne peut être ouvert ici. MantisPDF accepte les fichiers PDF, les images (JPG, PNG, WebP, GIF, BMP, HEIC), les documents Word (.docx) et les présentations PowerPoint (.pptx).",
   "drop.workflow": "Lancer un enchaînement",

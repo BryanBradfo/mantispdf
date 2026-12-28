@@ -142,7 +142,7 @@ test.describe("universal drop", () => {
   test("unsupported files: a notice lists what works; Choose other files goes back", async ({ page }) => {
     await page.goto("/");
     await dropFiles(page, [textFile("notes.txt", "hello")]);
-    await expect(result(page).getByTestId("drop-unsupported")).toContainText("MantisPDF takes PDF files and images");
+    await expect(result(page).getByTestId("drop-unsupported")).toContainText("MantisPDF takes PDF files, images");
     await expect(result(page).getByTestId("drop-tools")).toHaveCount(0);
     await result(page).getByRole("button", { name: "Choose other files" }).click();
     await expect(page.getByTestId("universal-drop").locator('input[type="file"]')).toBeFocused();
@@ -154,7 +154,7 @@ test.describe("universal drop", () => {
       { name: "alpha.pdf", mimeType: "application/pdf", buffer: readFileSync(fx("alpha.pdf")) },
       { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") },
     ]);
-    await expect(result(page).getByText("1 file is left out, it is not a PDF or an image: notes.txt.")).toBeVisible();
+    await expect(result(page).getByText("1 file is left out, it cannot be opened here: notes.txt.")).toBeVisible();
   });
 
   test("Ctrl+V with a screenshot on the home page shows the image tools", async ({ page }) => {

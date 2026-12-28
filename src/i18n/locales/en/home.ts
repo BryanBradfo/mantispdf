@@ -28,8 +28,8 @@ export default {
   "drop.mixed": "Each tool receives only the files it takes.",
   "drop.firstOnly": "Tools that take one PDF open the first one.",
   "drop.ignored": {
-    one: "{count} file is left out, it is not a PDF or an image: {names}.",
-    other: "{count} files are left out, they are not PDFs or images: {names}.",
+    one: "{count} file is left out, it cannot be opened here: {names}.",
+    other: "{count} files are left out, they cannot be opened here: {names}.",
   },
   "drop.unsupported": "None of these files can be opened here. MantisPDF takes PDF files, images (JPG, PNG, WebP, GIF, BMP, HEIC), Word documents (.docx) and PowerPoint presentations (.pptx).",
   "drop.workflow": "Run a workflow",
