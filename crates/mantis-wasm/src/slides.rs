@@ -1,5 +1,5 @@
-//! PDF pages drawn from scratch, for slides (`src/lib/pptx` decides what to
-//! draw). The caller writes vector drawing as content operators; what needs
+//! PDF pages drawn from scratch, for slides and Word documents (`src/lib/pptx`
+//! and `src/lib/word` decide what to draw). The caller writes vector drawing as content operators; what needs
 //! the PDF's object model or the text engine lives here: paragraphs of styled
 //! text, images, gradients, transparency, links and bookmarks.
 //!
@@ -20,6 +20,7 @@ const MAX_FONTS: usize = 40;
 const MAX_FONT_BYTES: usize = 128 * 1024 * 1024;
 const MAX_SHAPED_CHARS: usize = 200_000_000;
 const MAX_PAGES: usize = 5000;
+const MAX_BOOKMARKS: usize = 50_000;
 /// Content operators of a whole deck, uncompressed.
 const MAX_OPS_BYTES: usize = 256 * 1024 * 1024;
 /// Most pixels in one image, as for Images to PDF.
@@ -70,6 +71,15 @@ struct Page {
 enum Target {
     Url(String),
     Page(usize),
+    /// A page and the height on it to show at the top.
+    Place(usize, f64),
+}
+
+struct Bookmark {
+    title: String,
+    level: usize,
+    page: usize,
+    y: f64,
 }
 
 /// Writes one PDF. Font files are kept for the life of the process (the
@@ -80,6 +90,7 @@ pub struct SlideWriter {
     font_bytes: usize,
     paragraphs: Vec<Paragraph>,
     pages: Vec<Page>,
+    bookmarks: Vec<Bookmark>,
     doc: Document,
     images: Vec<ObjectId>,
     shadings: Vec<ObjectId>,
@@ -106,6 +117,7 @@ impl SlideWriter {
             font_bytes: 0,
             paragraphs: Vec::new(),
             pages: Vec::new(),
+            bookmarks: Vec::new(),
             doc: Document::with_version("1.7"),
             images: Vec::new(),
             shadings: Vec::new(),
@@ -125,10 +137,14 @@ impl SlideWriter {
 
     /// Lays a paragraph out. Per span: its text, its fonts (indexes joined by
     /// commas, family first) and seven numbers: size, letter spacing, horizontal
-    /// scale, rise, flags (1 synthetic bold, 2 synthetic italic), line box above
-    /// and below the baseline in em (0 for the font's own).
-    /// `frame`: first width, width, first x, x, default tab distance.
-    /// `tabs`: position and alignment (0 left, 1 centre, 2 right) pairs.
+    /// scale, rise, flags (1 synthetic bold, 2 synthetic italic, 4 a box in the
+    /// line instead of text, 8 blanks kept at a line's end,
+    /// 16 justified up to its forced breaks, 32 no kerning, 64 no ligatures), line box above and
+    /// below the baseline in em (0 for the font's own). A box is one U+FFFC of
+    /// size 1: its width is the letter spacing, its height the line box.
+    /// `frame`: first width, width, first x, x, default tab distance, then the
+    /// width and x of each leading line when they differ.
+    /// `tabs`: position and alignment (0 left, 1 centre, 2 right, 3 decimal) pairs.
     /// `rtl`: -1 from the text, 0 left to right, 1 right to left.
     ///
     /// Returns `[id, lines, then per line: width, ascent, descent, rtl, runs,
@@ -142,7 +158,7 @@ impl SlideWriter {
         frame: &[f64],
         tabs: &[f64],
         rtl: i32,
-        justify: bool,
+        justify: f64,
     ) -> Result<Vec<f64>, JsValue> {
         self.paragraph(texts, &chains, numbers, frame, tabs, rtl, justify).map_err(|e| JsValue::from_str(&e))
     }
@@ -160,6 +176,11 @@ impl SlideWriter {
     /// the colour operators of each span.
     pub fn text(&mut self, paragraph: usize, line: usize, x: f64, y: f64, colours: Vec<String>) -> Result<(), JsValue> {
         self.push_text(paragraph, line, x, y, colours).map_err(|e| JsValue::from_str(&e))
+    }
+
+    /// The same with the colour operators of each run of the line: for paragraphs of many spans.
+    pub fn text_runs(&mut self, paragraph: usize, line: usize, x: f64, y: f64, colours: Vec<String>) -> Result<(), JsValue> {
+        self.push_runs(paragraph, line, x, y, colours).map_err(|e| JsValue::from_str(&e))
     }
 
     /// Embeds a JPEG file as it is; its index for `use_image`.
@@ -210,6 +231,27 @@ impl SlideWriter {
         self.link(rect, Target::Page(page)).map_err(|e| JsValue::from_str(&e))
     }
 
+    /// `y` is the height on the page (from its bottom) to show at the top.
+    pub fn link_place(&mut self, rect: &[f64], page: usize, y: f64) -> Result<(), JsValue> {
+        self.link(rect, Target::Place(page, y)).map_err(|e| JsValue::from_str(&e))
+    }
+
+    /// An entry of the document's outline, under the last one of a lower
+    /// `level`. With any of these, page titles are not listed.
+    pub fn add_bookmark(&mut self, title: &str, level: usize, page: usize, y: f64) -> Result<(), JsValue> {
+        self.bookmark(title, level, page, y).map_err(|e| JsValue::from_str(&e))
+    }
+
+    /// How many paragraphs are laid out, and forgetting those from `count` on:
+    /// a document may be laid out twice before it is drawn.
+    pub fn paragraph_count(&self) -> usize {
+        self.paragraphs.len()
+    }
+
+    pub fn forget_paragraphs(&mut self, count: usize) {
+        self.paragraphs.truncate(count);
+    }
+
     /// Characters no font covered, once each.
     pub fn missing(&self) -> String {
         self.missing.order.iter().collect()
@@ -245,13 +287,16 @@ impl SlideWriter {
         frame: &[f64],
         tabs: &[f64],
         rtl: i32,
-        justify: bool,
+        justify: f64,
     ) -> Result<Vec<f64>, String> {
         let n = texts.len();
         if n == 0 || chains.len() != n || numbers.len() != 7 * n || !tabs.len().is_multiple_of(2) {
             return Err(invalid("spans"));
         }
-        let &[first_width, width, first_x, x, default_tab] = frame else { return Err(invalid("frame")) };
+        let &[first_width, width, first_x, x, default_tab, ref slots @ ..] = frame else { return Err(invalid("frame")) };
+        if !slots.len().is_multiple_of(2) {
+            return Err(invalid("frame"));
+        }
         let mut spans = Vec::with_capacity(n);
         let mut styles = Vec::with_capacity(n);
         for ((text, chain), num) in texts.into_iter().zip(chains).zip(numbers.chunks_exact(7)) {
@@ -263,18 +308,23 @@ impl SlideWriter {
             if !num[3].is_finite() {
                 return Err(invalid("rise"));
             }
-            if !num[5..].iter().all(|v| (0.0..=10.0).contains(v)) {
+            let object = flags & 4 != 0;
+            if object && text != "\u{FFFC}" {
+                return Err(invalid("object"));
+            }
+            if !num[5..].iter().all(|v| (0.0..=if object { 2.0 * MAX_SIDE } else { 10.0 }).contains(v)) {
                 return Err(invalid("line box"));
             }
-            let line_box = (num[5] > 0.0).then_some((num[5], num[6]));
-            spans.push(RichSpan { text, chain, size: num[0], spacing: num[1], hscale: num[2], line_box });
+            let line_box = (object || num[5] > 0.0).then_some((num[5], num[6]));
+            spans.push(RichSpan { text, chain, size: num[0], spacing: num[1], hscale: num[2], line_box, object, keep_blanks: flags & 8 != 0, full_breaks: flags & 16 != 0, no_kerning: flags & 32 != 0, no_ligatures: flags & 64 != 0 });
             styles.push(SpanStyle { size: num[0], hscale: num[2], rise: num[3], fake_bold: flags & 1 != 0, fake_italic: flags & 2 != 0 });
         }
         let tabs = tabs
             .chunks_exact(2)
-            .map(|t| TabStop { pos: t[0], align: if t[1] == 1.0 { TabAlign::Center } else if t[1] == 2.0 { TabAlign::Right } else { TabAlign::Left } })
+            .map(|t| TabStop { pos: t[0], align: if t[1] == 1.0 { TabAlign::Center } else if t[1] == 2.0 { TabAlign::Right } else if t[1] == 3.0 { TabAlign::Decimal } else { TabAlign::Left } })
             .collect();
-        let params = RichParams { first_width, width, first_x, x, tabs, default_tab, rtl: match rtl { 0 => Some(false), 1 => Some(true), _ => None }, justify };
+        let slots = slots.chunks_exact(2).map(|s| (s[0], s[1])).collect();
+        let params = RichParams { first_width, width, first_x, x, slots, tabs, default_tab, rtl: match rtl { 0 => Some(false), 1 => Some(true), _ => None }, justify: justify >= 0.0, shrink: justify.clamp(0.0, 0.5) };
         let faces = self.fonts.iter().map(|f| &f.face).collect::<Vec<_>>();
         let lines = layout_rich(&faces, &spans, &params, &mut self.budget, &mut self.missing).map_err(|e| invalid(e.field()))?;
         let mut out = vec![self.paragraphs.len() as f64, lines.len() as f64];
@@ -318,7 +368,16 @@ impl SlideWriter {
 
     fn push_text(&mut self, paragraph: usize, line: usize, x: f64, y: f64, colours: Vec<String>) -> Result<(), String> {
         let p = self.paragraphs.get(paragraph).ok_or_else(|| invalid("paragraph"))?;
-        if line >= p.lines.len() || colours.len() != p.styles.len() || !x.is_finite() || !y.is_finite() {
+        if line >= p.lines.len() || colours.len() != p.styles.len() {
+            return Err(invalid("line"));
+        }
+        let runs = p.lines[line].runs.iter().map(|r| colours[r.span].clone()).collect();
+        self.push_runs(paragraph, line, x, y, runs)
+    }
+
+    fn push_runs(&mut self, paragraph: usize, line: usize, x: f64, y: f64, colours: Vec<String>) -> Result<(), String> {
+        let p = self.paragraphs.get(paragraph).ok_or_else(|| invalid("paragraph"))?;
+        if line >= p.lines.len() || colours.len() != p.lines[line].runs.len() || !x.is_finite() || !y.is_finite() {
             return Err(invalid("line"));
         }
         self.current()?.items.push(Item::Text { paragraph, line, x, y, colours });
@@ -440,8 +499,16 @@ impl SlideWriter {
         Ok(())
     }
 
+    fn bookmark(&mut self, title: &str, level: usize, page: usize, y: f64) -> Result<(), String> {
+        if self.bookmarks.len() >= MAX_BOOKMARKS || !y.is_finite() {
+            return Err(invalid("bookmark"));
+        }
+        self.bookmarks.push(Bookmark { title: title.chars().take(200).collect(), level, page, y });
+        Ok(())
+    }
+
     fn build(self) -> Result<Vec<u8>, String> {
-        let SlideWriter { fonts, paragraphs, pages, mut doc, images, shadings, states, stream_bytes, .. } = self;
+        let SlideWriter { fonts, paragraphs, pages, bookmarks, mut doc, images, shadings, states, stream_bytes, .. } = self;
         if pages.is_empty() {
             return Err(invalid("no page"));
         }
@@ -449,7 +516,7 @@ impl SlideWriter {
         let mut embedder = Embedder::new(&faces);
         let pages_id = doc.new_object_id();
         let page_ids: Vec<ObjectId> = pages.iter().map(|_| doc.new_object_id()).collect();
-        let mut titles = Vec::with_capacity(pages.len());
+        let mut titles: Vec<Entry> = Vec::with_capacity(pages.len());
         for (page, &page_id) in pages.iter().zip(&page_ids) {
             let mut content = String::new();
             let mut fonts: BTreeMap<usize, ObjectId> = BTreeMap::new();
@@ -461,7 +528,7 @@ impl SlideWriter {
                     }
                     Item::Text { paragraph, line, x, y, colours } => {
                         let p = &paragraphs[*paragraph];
-                        for r in p.lines[*line].runs.iter().filter(|r| !r.run.glyphs.is_empty()) {
+                        for (r, colour) in p.lines[*line].runs.iter().zip(colours).filter(|(r, _)| !r.run.glyphs.is_empty()) {
                             let s = p.styles[r.span];
                             let line = Line { x: 0.0, baseline_y: 0.0, width: 0.0, rtl: r.run.rtl, runs: vec![r.run.clone()] };
                             let drawn = embedder
@@ -472,7 +539,7 @@ impl SlideWriter {
                                 .map_err(|e| invalid(e.field()))?;
                             let skew = if s.fake_italic { SKEW } else { 0.0 };
                             let m = [s.hscale, 0.0, skew, 1.0, x + r.x, y + s.rise].map(fmt_num).join(" ");
-                            content.push_str(&format!("q {}\n{m} cm\n{drawn}Q\n", colours[r.span]));
+                            content.push_str(&format!("q {}\n{m} cm\n{drawn}Q\n", colour));
                         }
                     }
                 }
@@ -524,6 +591,7 @@ impl SlideWriter {
                             dictionary! { "S" => "URI", "URI" => Object::String(url.as_bytes().to_vec(), StringFormat::Literal) },
                         ),
                         Target::Page(p) => annot.set("Dest", vec![Object::Reference(*page_ids.get(*p)?), "Fit".into()]),
+                        Target::Place(p, y) => annot.set("Dest", place(*page_ids.get(*p)?, *y)),
                     }
                     Some(Object::Reference(doc.add_object(annot)))
                 })
@@ -532,14 +600,17 @@ impl SlideWriter {
                 dict.set("Annots", links);
             }
             doc.objects.insert(page_id, Object::Dictionary(dict));
-            titles.push((page.title.as_str(), page_id));
+            if bookmarks.is_empty() && !page.title.is_empty() {
+                titles.push(Entry { title: &page.title, level: 0, dest: vec![Object::Reference(page_id), "Fit".into()] });
+            }
         }
         embedder.finish(&mut doc).map_err(|e| invalid(e.field()))?;
         let kids: Vec<Object> = page_ids.iter().map(|&id| Object::Reference(id)).collect();
         let count = kids.len() as i64;
         doc.objects.insert(pages_id, Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => count }));
         let mut catalog = dictionary! { "Type" => "Catalog", "Pages" => pages_id };
-        if let Some(outline) = outline(&mut doc, &titles) {
+        titles.extend(bookmarks.iter().filter_map(|b| Some(Entry { title: &b.title, level: b.level, dest: place(*page_ids.get(b.page)?, b.y) })));
+        if let Some(outline) = outline(&mut doc, titles) {
             catalog.set("Outlines", outline);
         }
         let catalog = doc.add_object(catalog);
@@ -548,32 +619,64 @@ impl SlideWriter {
     }
 }
 
-/// One bookmark per titled page.
-fn outline(doc: &mut Document, titles: &[(&str, ObjectId)]) -> Option<ObjectId> {
-    let titled: Vec<_> = titles.iter().filter(|(t, _)| !t.is_empty()).collect();
-    if titled.is_empty() {
+/// A destination: `page` with the height `y` at the top of the window.
+fn place(page: ObjectId, y: f64) -> Vec<Object> {
+    vec![Object::Reference(page), "XYZ".into(), Object::Null, real(y), Object::Null]
+}
+
+struct Entry<'a> {
+    title: &'a str,
+    level: usize,
+    dest: Vec<Object>,
+}
+
+/// The outline tree: an entry belongs to the last one before it of a lower level.
+fn outline(doc: &mut Document, entries: Vec<Entry>) -> Option<ObjectId> {
+    if entries.is_empty() {
         return None;
     }
     let root = doc.new_object_id();
-    let ids: Vec<ObjectId> = titled.iter().map(|_| doc.new_object_id()).collect();
-    for (i, (title, page)) in titled.iter().enumerate() {
-        let mut text = vec![0xFE, 0xFF];
-        text.extend(title.encode_utf16().flat_map(u16::to_be_bytes));
-        let mut item = dictionary! {
-            "Title" => Object::String(text, StringFormat::Hexadecimal),
-            "Parent" => root,
-            "Dest" => vec![Object::Reference(*page), "Fit".into()],
-        };
-        if i > 0 {
-            item.set("Prev", ids[i - 1]);
+    let ids: Vec<ObjectId> = entries.iter().map(|_| doc.new_object_id()).collect();
+    // Children of every entry, the root's last.
+    let mut children: Vec<Vec<usize>> = vec![Vec::new(); entries.len() + 1];
+    let mut parents = Vec::with_capacity(entries.len());
+    let mut open: Vec<usize> = Vec::new();
+    for (i, e) in entries.iter().enumerate() {
+        while open.last().is_some_and(|&p| entries[p].level >= e.level) {
+            open.pop();
         }
-        if let Some(&next) = ids.get(i + 1) {
-            item.set("Next", next);
-        }
-        doc.objects.insert(ids[i], Object::Dictionary(item));
+        let parent = open.last().copied().unwrap_or(entries.len());
+        children[parent].push(i);
+        parents.push(parent);
+        open.push(i);
     }
-    let dict = dictionary! { "Type" => "Outlines", "First" => ids[0], "Last" => ids[ids.len() - 1], "Count" => ids.len() as i64 };
-    doc.objects.insert(root, Object::Dictionary(dict));
+    let id_of = |i: usize| if i == entries.len() { root } else { ids[i] };
+    let mut items: Vec<Dictionary> = entries
+        .iter()
+        .zip(&parents)
+        .map(|(e, &parent)| {
+            let mut text = vec![0xFE, 0xFF];
+            text.extend(e.title.encode_utf16().flat_map(u16::to_be_bytes));
+            dictionary! { "Title" => Object::String(text, StringFormat::Hexadecimal), "Parent" => id_of(parent), "Dest" => e.dest.clone() }
+        })
+        .collect();
+    let mut top = dictionary! { "Type" => "Outlines" };
+    for (parent, list) in children.iter().enumerate() {
+        let (Some(&first), Some(&last)) = (list.first(), list.last()) else { continue };
+        for pair in list.windows(2) {
+            items[pair[0]].set("Next", ids[pair[1]]);
+            items[pair[1]].set("Prev", ids[pair[0]]);
+        }
+        let holder = if parent == entries.len() { &mut top } else { &mut items[parent] };
+        holder.set("First", ids[first]);
+        holder.set("Last", ids[last]);
+        // Below the first level, entries start closed.
+        holder.set("Count", if parent == entries.len() { list.len() as i64 } else { -(list.len() as i64) });
+    }
+    for (id, item) in ids.iter().zip(items) {
+        doc.objects.insert(*id, Object::Dictionary(item));
+    }
+    doc.objects.insert(root, Object::Dictionary(top));
     Some(root)
 }
 
@@ -603,7 +706,7 @@ mod tests {
     }
 
     fn line(w: &mut SlideWriter, text: &str, flags: f64) -> usize {
-        let out = w.paragraph(vec![text.into()], &["0".into()], &[20.0, 0.0, 1.0, 0.0, flags, 0.0, 0.0], &[500.0, 500.0, 0.0, 0.0, 72.0], &[], -1, false).unwrap();
+        let out = w.paragraph(vec![text.into()], &["0".into()], &[20.0, 0.0, 1.0, 0.0, flags, 0.0, 0.0], &[500.0, 500.0, 0.0, 0.0, 72.0], &[], -1, -1.0).unwrap();
         assert_eq!(out[1], 1.0);
         out[0] as usize
     }
@@ -663,6 +766,29 @@ mod tests {
     }
 
     #[test]
+    fn bookmarks_make_a_tree_and_links_reach_a_place() {
+        let mut w = writer();
+        w.page(100.0, 100.0, "ignored").unwrap();
+        w.link(&[0.0, 0.0, 5.0, 2.0], Target::Place(0, 70.0)).unwrap();
+        for (title, level, page) in [("One", 0, 0), ("One A", 2, 0), ("One B", 1, 0), ("Two", 0, 0), ("Nowhere", 0, 7)] {
+            w.bookmark(title, level, page, 50.0).unwrap();
+        }
+        assert!(w.bookmark("x", 0, 0, f64::NAN).is_err());
+        let doc = Document::load_mem(&w.build().unwrap()).unwrap();
+        let get = |id: ObjectId, key: &[u8]| doc.get_dictionary(id).unwrap().get(key).ok().and_then(|o| o.as_reference().ok());
+        let root = doc.catalog().unwrap().get(b"Outlines").unwrap().as_reference().unwrap();
+        let one = get(root, b"First").unwrap();
+        let (a, b) = (get(one, b"First").unwrap(), get(one, b"Last").unwrap());
+        assert_eq!(get(a, b"Next"), Some(b));
+        assert_eq!(get(b, b"Parent"), Some(one));
+        assert_eq!(get(one, b"Next"), get(root, b"Last"));
+        let count = |id| doc.get_dictionary(id).unwrap().get(b"Count").unwrap().as_i64().unwrap();
+        assert_eq!((count(root), count(one)), (2, -2));
+        let dest = doc.get_dictionary(a).unwrap().get(b"Dest").unwrap().as_array().unwrap();
+        assert_eq!((dest.len(), dest[3].as_float().unwrap()), (5, 50.0));
+    }
+
+    #[test]
     fn hostile_input_is_refused() {
         let mut w = writer();
         assert!(w.push_ops("q").is_err(), "no page yet");
@@ -673,8 +799,10 @@ mod tests {
         assert!(w.name("XObject", 0, 0).is_err() && w.mask(4).is_err());
         assert!(w.shading(&[0.0; 4], &[1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0], false).is_err(), "stops run backwards");
         assert!(w.shading(&[0.0; 5], &[0.0, 0.0, 1.0, 1.0], true).is_err());
-        assert!(w.paragraph(vec!["a".into()], &["7".into()], &[1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], &[1.0, 1.0, 0.0, 0.0, 1.0], &[], 0, false).is_err());
-        assert!(w.paragraph(vec!["a".into()], &["x".into()], &[1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], &[1.0, 1.0, 0.0, 0.0, 1.0], &[], 0, false).is_err());
+        assert!(w.paragraph(vec!["a".into()], &["7".into()], &[1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], &[1.0, 1.0, 0.0, 0.0, 1.0], &[], 0, -1.0).is_err());
+        assert!(w.paragraph(vec!["a".into()], &["x".into()], &[1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], &[1.0, 1.0, 0.0, 0.0, 1.0], &[], 0, -1.0).is_err());
+        assert!(w.paragraph(vec!["ab".into()], &["0".into()], &[1.0, 5.0, 1.0, 0.0, 4.0, 5.0, 0.0], &[1.0, 1.0, 0.0, 0.0, 1.0], &[], 0, -1.0).is_err());
+        assert!(w.paragraph(vec!["a".into()], &["0".into()], &[1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], &[1.0, 1.0, 0.0, 0.0, 1.0, 4.0], &[], 0, -1.0).is_err());
         assert!(SlideWriter::new().build().is_err());
     }
 }

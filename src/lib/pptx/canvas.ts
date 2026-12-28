@@ -89,11 +89,15 @@ const MAX_TILES = 2500;
 /** Draws on the writer's current page in points, the y axis going down from the top left. */
 export class Canvas {
   private page: Matrix = IDENTITY;
+  /** Heights of the pages links may point into; `begin` fills them in as it goes. */
+  heights: number[] = [];
+  private pages = 0;
   constructor(readonly writer: Writer) {}
 
   begin(width: number, height: number, title: string): void {
     this.writer.begin_page(width, height, title);
     this.page = [1, 0, 0, -1, 0, height];
+    this.heights[this.pages++] = height;
   }
 
   private alpha(fill: number, stroke = fill): string {
@@ -229,23 +233,27 @@ export class Canvas {
     this.group(`/${this.writer.use_mask(mask)} gs\n`, draw);
   }
 
-  /** Draws text in the frame `m`: `draw` gets a function placing a line's baseline in it. */
-  text(m: Matrix, draw: (line: (paragraph: number, line: number, x: number, y: number, colours: Colour[]) => void) => void): void {
+  /** Draws text in the frame `m`: `draw` gets a function placing a line's baseline in it, with a colour a span, or a run of the line (`runs`). */
+  text(m: Matrix, draw: (line: (paragraph: number, line: number, x: number, y: number, colours: Colour[]) => void) => void, runs = false): void {
     const frame = multiply(this.page, m);
     // The glyphs stand upright in a y-up space of their own.
     const upright: Matrix = [frame[0], frame[1], -frame[2], -frame[3], frame[4], frame[5]];
     this.group(`${matrixOps(upright)} cm\n`, () =>
       draw((paragraph, line, x, y, colours) => {
-        this.writer.text(paragraph, line, x, -y, colours.map((c) => `${this.alpha(c.a)}${fillOps(c)}`));
+        const ops = colours.map((c) => `${this.alpha(c.a)}${fillOps(c)}`);
+        if (runs) this.writer.text_runs(paragraph, line, x, -y, ops);
+        else this.writer.text(paragraph, line, x, -y, ops);
       }),
     );
   }
 
-  link(m: Matrix, box: Box, target: { url: string } | { page: number }): void {
+  /** `y`: the height to show on the page, from its top. */
+  link(m: Matrix, box: Box, target: { url: string } | { page: number; y?: number }): void {
     const p = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => apply(multiply(this.page, m), box.x + box.w * i, box.y + box.h * j));
     const [xs, ys] = [p.map((q) => q[0]), p.map((q) => q[1])];
     const rect = Float64Array.from([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
     if ("url" in target) this.writer.link_url(rect, target.url);
+    else if (target.y !== undefined) this.writer.link_place(rect, target.page, this.heights[target.page] - target.y);
     else this.writer.link_page(rect, target.page);
   }
 }

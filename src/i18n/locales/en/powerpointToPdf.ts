@@ -8,7 +8,7 @@ const powerpointToPdf = {
   tooLarge: "{name} is over {max} MB. PowerPoint to PDF takes files up to {max} MB.",
   legacy: "{name} is an old .ppt file. Open it in PowerPoint, Keynote, Google Slides or LibreOffice, save it as .pptx and try again.",
   encrypted: "{name} is protected with a password. Open it in PowerPoint, remove the password and try again.",
-  notPptx: "{name} is not a PowerPoint presentation (.pptx), or it is damaged.",
+  wrongType: "{name} is not a PowerPoint presentation (.pptx), or it is damaged.",
   tooBig: "{name} holds too much data to convert here.",
   noSlides: "{name} has no slide to convert.",
   onlyHidden: "Every slide of {name} is hidden.",

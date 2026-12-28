@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { LocaleProvider } from "../i18n";
-import { PptxConversionError } from "../lib/pptx/client";
+import { ConversionError } from "../lib/office/client";
 import type { PptxReport } from "../lib/pptx/convert";
 import PowerpointToPdfPage from "./PowerpointToPdfPage";
 
@@ -13,8 +13,7 @@ vi.mock("../components/common/PageImage", () => ({ default: ({ alt }: { alt: str
 type Options = { includeHidden: boolean; signal: AbortSignal; onProgress: (d: number, t: number) => void };
 interface Run { options: Options; resolve: (r: { pdf: Uint8Array; report: PptxReport }) => void; reject: (e: Error) => void }
 const runs: Run[] = [];
-vi.mock("../lib/pptx/client", async (original) => ({
-  ...(await original<typeof import("../lib/pptx/client")>()),
+vi.mock("../lib/pptx/client", () => ({
   convertPptx: (_: Uint8Array, options: Options) => new Promise((resolve, reject) => runs.push({ options, resolve, reject })),
 }));
 
@@ -87,12 +86,12 @@ describe("PowerpointToPdfPage", () => {
   it("explains an old .ppt and a deck with only hidden slides, which it can convert", async () => {
     await pick("old.ppt");
     await until(() => runs.length === 1);
-    await act(async () => runs[0].reject(new PptxConversionError("legacy")));
+    await act(async () => runs[0].reject(new ConversionError("legacy")));
     expect(host.textContent).toContain("old.ppt is an old .ppt file");
     await pick("hidden.pptx");
     await until(() => runs.length === 2);
     expect(host.textContent).not.toContain("old .ppt file.");
-    await act(async () => runs[1].reject(new PptxConversionError("onlyHidden")));
+    await act(async () => runs[1].reject(new ConversionError("onlyHidden")));
     await click("Convert hidden slides");
     await until(() => runs.length === 3);
     expect(runs[2].options.includeHidden).toBe(true);

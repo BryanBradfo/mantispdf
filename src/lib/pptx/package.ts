@@ -2,10 +2,10 @@ import { unzipSync } from "fflate";
 import { parseXml, type El } from "./xml";
 
 /** Why a file cannot be converted; the page words each one. */
-export type PptxProblem = "legacy" | "encrypted" | "notPptx" | "tooBig" | "noSlides" | "onlyHidden";
+export type OfficeProblem = "legacy" | "encrypted" | "wrongType" | "tooBig" | "noSlides" | "onlyHidden";
 
-export class PptxError extends Error {
-  constructor(readonly problem: PptxProblem) {
+export class OfficeError extends Error {
+  constructor(readonly problem: OfficeProblem) {
     super(`PPTX: ${problem}`);
   }
 }
@@ -50,14 +50,18 @@ export class OfficePackage {
   private readonly relations = new Map<string, Map<string, Rel>>();
   private used = 0;
 
-  constructor(private readonly data: Uint8Array) {
+  /** `knows`: the newer drawing features (`mc:Choice`) the caller draws itself. */
+  constructor(
+    private readonly data: Uint8Array,
+    private readonly knows?: (requires: string) => boolean,
+  ) {
     if (CFB.every((b, i) => data[i] === b)) {
       // A password-protected file wraps the package in an "EncryptedPackage" stream (UTF-16 name).
       const name = [..."EncryptedPackage"].flatMap((c) => [c.charCodeAt(0), 0]);
       const has = (at: number) => name.every((b, i) => data[at + i] === b);
       let at = data.indexOf(name[0]);
       while (at >= 0 && !has(at)) at = data.indexOf(name[0], at + 1);
-      throw new PptxError(at >= 0 ? "encrypted" : "legacy");
+      throw new OfficeError(at >= 0 ? "encrypted" : "legacy");
     }
     try {
       unzipSync(data, {
@@ -69,7 +73,7 @@ export class OfficePackage {
         },
       });
     } catch {
-      throw new PptxError("notPptx");
+      throw new OfficeError("wrongType");
     }
   }
 
@@ -82,7 +86,7 @@ export class OfficePackage {
     if (name === undefined) return undefined;
     const size = this.sizes.get(name) ?? 0;
     this.used += size;
-    if (size > MAX_PART || this.used > MAX_TOTAL) throw new PptxError("tooBig");
+    if (size > MAX_PART || this.used > MAX_TOTAL) throw new OfficeError("tooBig");
     try {
       return unzipSync(this.data, { filter: (f) => f.name === name })[name];
     } catch {
@@ -96,7 +100,7 @@ export class OfficePackage {
     if (el === undefined) {
       const bytes = this.bytes(path);
       try {
-        el = bytes ? parseXml(decodeXml(bytes)) : null;
+        el = bytes ? parseXml(decodeXml(bytes), this.knows) : null;
       } catch {
         el = null;
       }

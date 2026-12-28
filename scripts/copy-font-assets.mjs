@@ -1,4 +1,4 @@
-// Copy the fonts used for text in Edit PDF, Fill form and PowerPoint to PDF from node_modules into
+// Copy the fonts used for text in Edit PDF, Fill form, Word to PDF and PowerPoint to PDF from node_modules into
 // public/fonts-runtime/ so they are served from the app origin and fetched lazily, and generate
 // fonts.json: file, family, weight, size and the Unicode ranges each file covers (read from its
 // cmap). Licences and a NOTICE are copied next to them.
@@ -34,6 +34,8 @@ const FAMILIES = [
   ["tinos", "Tinos", "Tinos", [400, 700], true],
   ["caladea", "Caladea", "Caladea", [400, 700], true],
   ["gelasio", "Gelasio", "Gelasio", [400, 700], true],
+  // Word to PDF: formulas (Cambria Math has no free twin).
+  ["stix-two-math", "STIXTwoMath", "STIX Two Math", [400]],
 ];
 
 const WEIGHT_DIR = { 400: "400Regular", 700: "700Bold" };
