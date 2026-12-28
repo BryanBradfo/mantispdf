@@ -176,8 +176,8 @@ describe.runIf(toolsBuilt)("pptxToPdf", () => {
     const cases: [Uint8Array, string][] = [
       [new Uint8Array([...cfb, ...wide("PowerPoint Document")]), "legacy"],
       [new Uint8Array([...cfb, ...wide("EncryptionInfo"), ...wide("EncryptedPackage")]), "encrypted"],
-      [new Uint8Array([1, 2, 3]), "notPptx"],
-      [zipSync({ "word/document.xml": new Uint8Array([60]) }), "notPptx"],
+      [new Uint8Array([1, 2, 3]), "wrongType"],
+      [zipSync({ "word/document.xml": new Uint8Array([60]) }), "wrongType"],
       [tinyDeck([]), "noSlides"],
       [tinyDeck([""], [false]), "onlyHidden"],
     ];

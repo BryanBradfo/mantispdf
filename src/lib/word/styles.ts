@@ -68,7 +68,7 @@ export class Styles {
   paragraph(id: string | undefined, table: Props | undefined, numbering: ParaProps | undefined): ParaProps {
     // The list comes in where the style names it: over what that style is based on, under what it says itself.
     const chain = this.chain(id).map((s) => readPara(s.at("pPr"), this.theme));
-    const at = numbering ? Math.max(0, chain.findLastIndex((p) => p.numId !== undefined)) : 0;
+    const at = numbering ? Math.max(0, chain.map((p) => p.numId !== undefined).lastIndexOf(true)) : 0;
     const layers = numbering ? [...chain.slice(0, at), numbering, ...chain.slice(at)] : [this.own(id).p];
     return [...(table ? [table.p] : []), ...layers].reduce(overPara, this.defaults.p);
   }

@@ -1,7 +1,7 @@
 import type { FontManifest } from "../fonts/manifest";
 import { Canvas, type Writer } from "./canvas";
 import { FontBook } from "./fonts";
-import { FontLoadError, OfficePackage, PptxError } from "./package";
+import { FontLoadError, OfficePackage, OfficeError } from "./package";
 import { Pictures, SlideRenderer, type Deck, type Decoder, type Losses } from "./render";
 import type { El } from "./xml";
 
@@ -39,11 +39,11 @@ export async function pptxToPdf(data: Uint8Array, options: PptxOptions, tools: P
   const pkg = new OfficePackage(data);
   const main = pkg.relOfType("", "officeDocument") ?? (pkg.has("ppt/presentation.xml") ? "ppt/presentation.xml" : undefined);
   const root = main ? pkg.part(main) : undefined;
-  if (!main || root?.name !== "presentation") throw new PptxError("notPptx");
+  if (!main || root?.name !== "presentation") throw new OfficeError("wrongType");
 
   const rels = pkg.rels(main);
   const parts = (root.at("sldIdLst")?.all("sldId") ?? []).map((s) => rels.get(s.str("r:id") ?? "")?.target);
-  if (parts.length > MAX_SLIDES) throw new PptxError("tooBig");
+  if (parts.length > MAX_SLIDES) throw new OfficeError("tooBig");
   // The number shown on a slide counts the hidden ones before it.
   const first = root.num("firstSlideNum") ?? 1;
   const slides: { part?: string; number: number }[] = [];
@@ -58,7 +58,7 @@ export async function pptxToPdf(data: Uint8Array, options: PptxOptions, tools: P
     } else if (slide.bool("show") === false && !options.includeHidden) hidden++;
     else slides.push({ part, number: first + i });
   }
-  if (slides.length === unreadable) throw new PptxError(hidden > 0 ? "onlyHidden" : "noSlides");
+  if (slides.length === unreadable) throw new OfficeError(hidden > 0 ? "onlyHidden" : "noSlides");
 
   const size = root.at("sldSz");
   const side = (n: string, fallback: number) => Math.min(14_400, Math.max(10, (size?.num(n) ?? fallback) / EMU));

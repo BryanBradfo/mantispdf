@@ -9,7 +9,7 @@ import { chain, IDENTITY, multiply, rotate, scale, translate, type Matrix } from
 import type { Dib } from "./dib";
 import { readTiff } from "./tiff";
 import { readMetafile } from "./metafile";
-import { FontLoadError, PptxError, type OfficePackage } from "./package";
+import { FontLoadError, OfficeError, type OfficePackage } from "./package";
 import { fillElement, readFill, readLine, styleFill, type PaintContext, type Shown, type Soft } from "./paint";
 import { Path } from "./path";
 import type { Outline, Shape } from "./presets";
@@ -448,7 +448,7 @@ export class SlideRenderer {
         else await this.shape(sheet, el, m, paint);
       } catch (e) {
         // One damaged element does not cost the rest of the deck.
-        if (e instanceof PptxError || e instanceof FontLoadError) throw e;
+        if (e instanceof OfficeError || e instanceof FontLoadError) throw e;
         this.deck.losses.shapes++;
       }
     }

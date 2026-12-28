@@ -132,6 +132,11 @@ const LIB_ALLOWLIST: { file: string; text: string; reason: string }[] = [
     reason: "font family names of the font manifest, the same in every language",
   })),
   {
+    file: "src/lib/word/text.ts",
+    text: "Times New Roman",
+    reason: "font family name a Word document falls back to, the same in every language",
+  },
+  {
     file: "src/lib/docx/fonts.ts",
     text: "Times New Roman",
     reason: "font family name written into Word documents, the same in every language",

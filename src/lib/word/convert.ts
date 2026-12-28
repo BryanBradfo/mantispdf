@@ -1,9 +1,9 @@
-import type { FontManifest } from "../fonts/manifest";
-import { Canvas, type Writer } from "../pptx/canvas";
+import { Canvas } from "../pptx/canvas";
 import { hex } from "../pptx/colour";
+import type { PptxTools } from "../pptx/convert";
 import { FontBook } from "../pptx/fonts";
-import { FontLoadError, OfficePackage, PptxError } from "../pptx/package";
-import { Pictures, type Deck, type Decoder } from "../pptx/render";
+import { FontLoadError, OfficePackage, OfficeError } from "../pptx/package";
+import { Pictures, type Deck } from "../pptx/render";
 import { Theme } from "../pptx/theme";
 import { El } from "../pptx/xml";
 import { Drawings } from "./drawing";
@@ -18,16 +18,11 @@ import { readSetup } from "./section";
 import type { Place } from "./sink";
 import { Styles } from "./styles";
 
-export interface WordTools {
-  writer: Writer;
-  manifest: FontManifest;
-  font: (file: string) => Promise<Uint8Array>;
-  decode: Decoder;
-  progress?: (done: number, total: number) => void;
-}
 
 export interface WordReport {
   pages: number;
+  /** Width over height of each page. */
+  ratios: number[];
   pictures: number;
   shapes: number;
   /** Fonts replaced by one of other widths: lines may break elsewhere. */
@@ -41,12 +36,12 @@ export interface WordReport {
 /** Newer drawings read here; for the others the file's own older version is drawn. */
 const KNOWN = new Set(["wps", "wpg", "wpc", "wp14", "w14", "w15", "a14"]);
 
-export async function docxToPdf(data: Uint8Array, tools: WordTools): Promise<{ pdf: Uint8Array; report: WordReport }> {
+export async function docxToPdf(data: Uint8Array, tools: PptxTools): Promise<{ pdf: Uint8Array; report: WordReport }> {
   const pkg = new OfficePackage(data, (name) => KNOWN.has(name));
   const main = pkg.relOfType("", "officeDocument") ?? (pkg.has("word/document.xml") ? "word/document.xml" : undefined);
   const root = main ? pkg.part(main) : undefined;
   const body = root?.at("body");
-  if (!main || root?.name !== "document" || !body) throw new PptxError("notPptx");
+  if (!main || root?.name !== "document" || !body) throw new OfficeError("wrongType");
 
   const part = (type: string): El | undefined => {
     const path = pkg.relOfType(main, type);
@@ -119,7 +114,7 @@ export async function docxToPdf(data: Uint8Array, tools: WordTools): Promise<{ p
     const pager = new Pager({
       env, margin, background, sectionPages, evenOdd: flag(settings?.at("evenAndOddHeaders")) ?? false, mirror: flag(settings?.at("mirrorMargins")) ?? false,
       sections: sections.map((section, i) => ({ section, setup: setups[i] })),
-      progress: (n) => tools.progress?.(n, 0),
+      progress: (n) => tools.progress?.(n + 1, 0),
     });
     const marks = new Map<string, Place & { label: string }>();
     headings = [];
@@ -142,7 +137,7 @@ export async function docxToPdf(data: Uint8Array, tools: WordTools): Promise<{ p
   for (const { title, level, place } of headings) tools.writer.add_bookmark(title.slice(0, 200), level, place.page, pages[place.page].height - place.y);
   tools.progress?.(pages.length, pages.length);
   const missing = new Set([...fonts.missing, ...tools.writer.missing()]);
-  return { pdf: tools.writer.finish(), report: { pages: pages.length, ...losses, fonts: [...fonts.replaced].sort(), missing: [...missing], changes: doc.changes > 0 } };
+  return { pdf: tools.writer.finish(), report: { pages: pages.length, ratios: pages.map((p) => p.width / p.height), ...losses, fonts: [...fonts.replaced].sort(), missing: [...missing], changes: doc.changes > 0 } };
 }
 
 /** `clrSchemeMapping` with the names drawings use. */
