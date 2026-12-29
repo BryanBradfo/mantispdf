@@ -19,6 +19,7 @@ import pdfToWord from "./pdfToWord";
 import pdfToExcel from "./pdfToExcel";
 import powerpointToPdf from "./powerpointToPdf";
 import wordToPdf from "./wordToPdf";
+import excelToPdf from "./excelToPdf";
 import removePages from "./removePages";
 import resize from "./resize";
 import rotate from "./rotate";
@@ -66,6 +67,7 @@ const fr: Dictionary<EnDictionary> = {
   pdfToExcel,
   powerpointToPdf,
   wordToPdf,
+  excelToPdf,
   imagesToPdf,
   heicToPdf,
   extractImages,

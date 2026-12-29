@@ -63,7 +63,7 @@ const MAX_DEPTH = 400;
 const MAX_ELEMENTS = 2_000_000;
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
-function decode(raw: string): string {
+export function decodeEntities(raw: string): string {
   if (!raw.includes("&")) return raw;
   return raw.replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (whole, ref: string) => {
     if (ref[0] !== "#") return ENTITIES[ref] ?? whole;
@@ -94,7 +94,7 @@ function attributes(tag: string, at: number): Record<string, string> {
     }
     const to = tag.indexOf(quote, from + 1);
     if (to < 0) return out;
-    if (end > start) out[tag.slice(start, end)] = decode(tag.slice(from + 1, to));
+    if (end > start) out[tag.slice(start, end)] = decodeEntities(tag.slice(from + 1, to));
     at = to + 1;
   }
 }
@@ -113,7 +113,7 @@ export function parseXml(source: string, knows: (requires: string) => boolean = 
   while (i < source.length) {
     const lt = source.indexOf("<", i);
     if (lt < 0) break;
-    if (lt > i) top().text += decode(source.slice(i, lt));
+    if (lt > i) top().text += decodeEntities(source.slice(i, lt));
     if (source.startsWith("<!--", lt)) i = skipPast("-->", lt);
     else if (source.startsWith("<![CDATA[", lt)) {
       i = skipPast("]]>", lt);

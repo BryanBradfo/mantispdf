@@ -33,6 +33,7 @@ const ComparePage = lazy(PAGE_LOADERS["/compare"]);
 const PdfToWordPage = lazy(PAGE_LOADERS["/pdf-to-word"]);
 const PdfToExcelPage = lazy(PAGE_LOADERS["/pdf-to-excel"]);
 const WordToPdfPage = lazy(PAGE_LOADERS["/word-to-pdf"]);
+const ExcelToPdfPage = lazy(PAGE_LOADERS["/excel-to-pdf"]);
 const PowerpointToPdfPage = lazy(PAGE_LOADERS["/powerpoint-to-pdf"]);
 const PdfToMarkdownPage = lazy(PAGE_LOADERS["/pdf-to-markdown"]);
 const ImagesToPdfPage = lazy(PAGE_LOADERS["/images-to-pdf"]);
@@ -102,6 +103,7 @@ export const APP_ROUTES: readonly AppRoute[] = [
   { path: "/pdf-to-word", element: <PdfToWordPage /> },
   { path: "/pdf-to-excel", element: <PdfToExcelPage /> },
   { path: "/word-to-pdf", element: <WordToPdfPage /> },
+  { path: "/excel-to-pdf", element: <ExcelToPdfPage /> },
   { path: "/powerpoint-to-pdf", element: <PowerpointToPdfPage /> },
   { path: "/pdf-to-markdown", element: <PdfToMarkdownPage /> },
   { path: "/images-to-pdf", element: <ImagesToPdfPage /> },

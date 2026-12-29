@@ -1,6 +1,6 @@
 import { gunzipSync } from "fflate";
 import { shade, type Box, type Canvas, type Paint } from "./canvas";
-import { drawChart } from "./chart";
+import { drawChart, type NumberWriter } from "./chart";
 import { readColour, WHITE, type Colour } from "./colour";
 import { Drawing } from "./drawing";
 import type { FontBook } from "./fonts";
@@ -289,6 +289,8 @@ export interface Host {
   theme: Theme;
   /** Colour names of the document (`clrSchemeMapping`). */
   map: El | undefined;
+  /** Writes the numbers of charts. */
+  number?: NumberWriter;
   /** Draws the text of a shape, which is written in the document's own way. */
   text(shape: El, box: Box, m: Matrix, colour: Colour | undefined): Promise<void>;
 }
@@ -668,7 +670,7 @@ export class SlideRenderer {
         const over = pkg.relOfType(part, "themeOverride");
         const theme = over ? new Theme(undefined, pkg.part(over)) : paint.theme;
         const own: PaintContext = { ...paint, ...(map || over ? colourContext(theme, map) : {}), theme, image: (blip, box, tiled, soft) => this.deck.pictures.load(part, blip, box, tiled, soft) };
-        const drawn = await drawChart(canvas, space, { w, h }, m, own, this.text({ ...sheet, part }, own, [], undefined, {}));
+        const drawn = await drawChart(canvas, space, { w, h }, m, own, this.text({ ...sheet, part }, own, [], undefined, {}), this.host?.number);
         if (!drawn || /surfaceChart|surface3DChart/.test(space.at("chart", "plotArea")?.kids.map((k) => k.name).join() ?? "")) losses.shapes++;
       } else losses.shapes++;
       return;

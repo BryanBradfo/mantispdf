@@ -89,6 +89,8 @@ const MAX_TILES = 2500;
 /** Draws on the writer's current page in points, the y axis going down from the top left. */
 export class Canvas {
   private page: Matrix = IDENTITY;
+  /** How much larger than itself all is drawn, lines and text too. */
+  private zoom = 1;
   /** Heights of the pages links may point into; `begin` fills them in as it goes. */
   heights: number[] = [];
   private pages = 0;
@@ -179,7 +181,7 @@ export class Canvas {
     if (!colour || colour.a <= 0 || outline.length === 0) return;
     const toPage = multiply(this.page, m);
     // Line widths do not follow a group's scale, as in the presentation. Zero means a hairline.
-    const width = Math.max(stroke.width, 0.25);
+    const width = Math.max(stroke.width, 0.25) * this.zoom;
     const ends = stroke.head || stroke.tail ? openEnds(outline.map((s) => (s[0] === "Z" ? s : mapSegment(s, toPage)))) : null;
     let path = outline.map((s) => (s[0] === "Z" ? s : mapSegment(s, toPage)));
     let heads = "";
@@ -213,6 +215,28 @@ export class Canvas {
   /** Runs `draw` with everything outside `outline` hidden. */
   clip(outline: readonly Segment[], m: Matrix, draw: () => void): void {
     this.group(`${pathOps(outline, multiply(this.page, m))}W n\n`, draw);
+  }
+
+  /** Draws with the origin at (x, y) and everything at `k` times its size, line widths and text included. */
+  async scaled(x: number, y: number, k: number, draw: () => Promise<void>): Promise<void> {
+    const [page, zoom] = [this.page, this.zoom];
+    this.page = multiply(page, [k, 0, 0, k, x, y]);
+    this.zoom = zoom * k;
+    try {
+      await draw();
+    } finally {
+      [this.page, this.zoom] = [page, zoom];
+    }
+  }
+
+  /** `clip` for a drawing that takes time (pictures to load, text to lay out). */
+  async within(outline: readonly Segment[], m: Matrix, draw: () => Promise<void>): Promise<void> {
+    this.writer.ops(`q\n${pathOps(outline, multiply(this.page, m))}W n\n`);
+    try {
+      await draw();
+    } finally {
+      this.writer.ops("Q\n");
+    }
   }
 
   /** Runs `draw` in a graphics state of its own, closed even when drawing fails. */
