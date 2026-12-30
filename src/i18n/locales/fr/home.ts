@@ -62,6 +62,8 @@ const home: Messages<typeof en> = {
   "organize.desc": "Réordonnez, faites pivoter, dupliquez et supprimez des pages, même entre plusieurs PDF.",
   "removePages.title": "Supprimer des pages",
   "removePages.desc": "Supprimez les pages dont vous n’avez pas besoin.",
+  "removeBlankPages.title": "Supprimer les pages blanches",
+  "removeBlankPages.desc": "Repérez les pages vides d’un scan ou d’un document et retirez-les.",
   "extractPages.title": "Extraire des pages",
   "extractPages.desc": "Copiez des pages dans un nouveau PDF, ou créez un fichier par page.",
   "pdfToImage.title": "PDF en images",

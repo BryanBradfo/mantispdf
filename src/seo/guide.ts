@@ -95,7 +95,7 @@ export function toolDescription(dict: AppDictionary, id: ToolId): string {
 
 /** The tool page's own strings (its namespace is named after its id): SEO title and description, heading, intro. */
 export function toolPage(dict: AppDictionary, id: ToolId) {
-  const extra = id === "removePages" || id === "extractPages" ? ` ${required(dict, "pages", "everythingLocal")}` : "";
+  const extra = id === "removePages" || id === "removeBlankPages" || id === "extractPages" ? ` ${required(dict, "pages", "everythingLocal")}` : "";
   return {
     title: required(dict, id, "seoTitle"),
     description: required(dict, id, "seoDescription"),

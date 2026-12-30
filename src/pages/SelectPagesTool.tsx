@@ -1,5 +1,6 @@
 // src/pages/SelectPagesTool.tsx
 import { useCallback, useMemo, useState } from "react";
+import BlankFinder from "../components/planner/BlankFinder";
 import ToolShell from "./ToolShell";
 import LoadingRow from "../components/common/LoadingRow";
 import { checkClass, fileMeta, primaryButton, secondaryButton } from "../styles/ui";
@@ -16,18 +17,20 @@ import { usePlannerUpload } from "./usePlannerUpload";
 import { useDescribeError, useT, type UiError } from "../i18n";
 
 /** Download-name suffix per mode (file names stay English). */
-const SUFFIX = { remove: "_removed", extract: "_extracted" } as const;
+const SUFFIX = { remove: "_removed", blank: "_no_blank_pages", extract: "_extracted" } as const;
 /** English paths; PageSEO derives the localized URL. */
-const PATH = { remove: "/remove-pages", extract: "/extract-pages" } as const;
-const TOOL = { remove: "removePages", extract: "extractPages" } as const;
+const PATH = { remove: "/remove-pages", blank: "/remove-blank-pages", extract: "/extract-pages" } as const;
+const TOOL = { remove: "removePages", blank: "removeBlankPages", extract: "extractPages" } as const;
 
-export default function SelectPagesTool({ mode }: { mode: "remove" | "extract" }) {
-  // Both namespaces have the same keys; picking one by mode keeps the typed `t`.
-  const t = useT(mode === "remove" ? "removePages" : "extractPages");
+/** `blank` is `remove` with the pages chosen by the blank page finder first. */
+export default function SelectPagesTool({ mode: tool }: { mode: "remove" | "extract" | "blank" }) {
+  const mode = tool === "extract" ? "extract" : "remove";
+  // The namespaces share these keys; picking one by tool keeps the typed `t`.
+  const t = useT(TOOL[tool]);
   const tp = useT("pages");
   const tc = useT("common");
   const describe = useDescribeError();
-  const suffix = SUFFIX[mode];
+  const suffix = SUFFIX[tool];
   const worker = usePdfWorker();
   const [state, dispatch] = usePagePlanner();
   const { addFiles, loading, cancel } = usePlannerUpload(worker, dispatch);
@@ -79,11 +82,11 @@ export default function SelectPagesTool({ mode }: { mode: "remove" | "extract" }
 
   return (
     <ToolShell
-      tool={TOOL[mode]}
+      tool={TOOL[tool]}
       wide
       title={t("seoTitle")}
       description={t("seoDescription")}
-      path={PATH[mode]}
+      path={PATH[tool]}
       heading={t("heading")}
       intro={`${t("intro")} ${tp("everythingLocal")}`}
     >
@@ -99,6 +102,7 @@ export default function SelectPagesTool({ mode }: { mode: "remove" | "extract" }
         </div>
       ) : (
         <>
+          {tool === "blank" && <BlankFinder key={source.id} bytes={source.bytes} selected={selectedPages} onPages={setPages} />}
           <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
             <RangeInput label={t("rangeLabel")} total={total} selectedPages={selectedPages} onPages={setPages} />
             <div className="flex flex-wrap items-center gap-3">

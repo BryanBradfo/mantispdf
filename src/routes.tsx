@@ -10,6 +10,7 @@ const CompressPdfPage = lazy(PAGE_LOADERS["/compress"]);
 const RotatePdfPage = lazy(PAGE_LOADERS["/rotate"]);
 const OrganizePdfPage = lazy(PAGE_LOADERS["/organize"]);
 const RemovePagesPage = lazy(PAGE_LOADERS["/remove-pages"]);
+const RemoveBlankPagesPage = lazy(PAGE_LOADERS["/remove-blank-pages"]);
 const ExtractPagesPage = lazy(PAGE_LOADERS["/extract-pages"]);
 const PdfToImagePage = lazy(PAGE_LOADERS["/pdf-to-image"]);
 const WatermarkPdfPage = lazy(PAGE_LOADERS["/watermark"]);
@@ -85,6 +86,7 @@ export const APP_ROUTES: readonly AppRoute[] = [
   { path: "/compare", element: <ComparePage /> },
   { path: "/organize", element: <OrganizePdfPage /> },
   { path: "/remove-pages", element: <RemovePagesPage /> },
+  { path: "/remove-blank-pages", element: <RemoveBlankPagesPage /> },
   { path: "/extract-pages", element: <ExtractPagesPage /> },
   { path: "/pdf-to-image", element: <PdfToImagePage /> },
   { path: "/watermark", element: <WatermarkPdfPage /> },

@@ -61,6 +61,8 @@ export default {
   "organize.desc": "Reorder, rotate, duplicate and delete pages, even across several PDFs.",
   "removePages.title": "Remove Pages",
   "removePages.desc": "Delete the pages you do not need.",
+  "removeBlankPages.title": "Remove Blank Pages",
+  "removeBlankPages.desc": "Find the empty pages of a scan or a document and take them out.",
   "extractPages.title": "Extract Pages",
   "extractPages.desc": "Pull pages into a new PDF, or one file per page.",
   "pdfToImage.title": "PDF to Images",

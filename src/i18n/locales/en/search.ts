@@ -21,6 +21,7 @@ export default {
   "kw.organize": "reorder sort arrange move rearrange duplicate pages",
   "kw.rotate": "turn orientation landscape portrait",
   "kw.removePages": "delete erase drop pages",
+  "kw.removeBlankPages": "delete empty white blank pages scan scanner duplex clean up",
   "kw.extractPages": "pull select save pages",
   "kw.crop": "trim margins cut edges",
   "kw.resize": "page size a4 letter scale",

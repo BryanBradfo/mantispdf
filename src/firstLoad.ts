@@ -17,6 +17,7 @@ export const PAGE_LOADERS: Record<string, () => Promise<PageModule>> = {
   "/compare": () => import("./pages/ComparePage"),
   "/organize": () => import("./pages/OrganizePdfPage"),
   "/remove-pages": () => import("./pages/RemovePagesPage"),
+  "/remove-blank-pages": () => import("./pages/RemoveBlankPagesPage"),
   "/extract-pages": () => import("./pages/ExtractPagesPage"),
   "/pdf-to-image": () => import("./pages/PdfToImagePage"),
   "/watermark": () => import("./pages/WatermarkPdfPage"),

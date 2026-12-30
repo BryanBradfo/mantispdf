@@ -127,7 +127,7 @@ export function classify<F>(probed: readonly Probed<F>[]): Classification<F> {
 /** Tools for one PDF, in the order the home offers them (spec: convert, organise, compress, edit, sign, security, OCR, compare). */
 export const ONE_PDF_ORDER: readonly ToolId[] = [
   "pdfToWord", "pdfToExcel", "pdfToMarkdown", "pdfToImage", "extractImages",
-  "organize", "split", "rotate", "removePages", "extractPages", "crop", "resize", "nUp",
+  "organize", "split", "rotate", "removePages", "removeBlankPages", "extractPages", "crop", "resize", "nUp",
   "compress",
   "editPdf", "fillForm", "watermark", "pageNumbers", "headerFooter", "bates",
   "sign",

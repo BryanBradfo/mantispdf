@@ -19,6 +19,7 @@ import powerpointToPdf from "./powerpointToPdf";
 import wordToPdf from "./wordToPdf";
 import excelToPdf from "./excelToPdf";
 import removePages from "./removePages";
+import removeBlankPages from "./removeBlankPages";
 import resize from "./resize";
 import rotate from "./rotate";
 import seo from "./seo";
@@ -58,6 +59,7 @@ export const en = {
   rotate,
   organize,
   removePages,
+  removeBlankPages,
   extractPages,
   pdfToImage,
   pdfToMarkdown,
