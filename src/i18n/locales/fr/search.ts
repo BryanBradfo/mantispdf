@@ -21,6 +21,7 @@ const search: Messages<typeof en> = {
   "kw.organize": "réorganiser trier ordre déplacer dupliquer pages",
   "kw.rotate": "pivoter tourner orientation paysage portrait",
   "kw.removePages": "supprimer effacer retirer pages",
+  "kw.removeBlankPages": "supprimer enlever retirer pages blanches vides scan scanner recto verso nettoyer",
   "kw.extractPages": "extraire sélectionner enregistrer pages",
   "kw.crop": "rogner marges recadrer bords",
   "kw.resize": "redimensionner taille a4 lettre format",

@@ -5,10 +5,10 @@ import { APP_ROUTES, isRedirect } from "../routes";
 import { SECTIONS, TOOLS, sectionNumber, toolById } from "./tools";
 
 describe("the tool table", () => {
-  it("lists 35 tools with unique ids and hrefs", () => {
-    expect(TOOLS).toHaveLength(35);
-    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(35);
-    expect(new Set(TOOLS.map((t) => t.href)).size).toBe(35);
+  it("lists 36 tools with unique ids and hrefs", () => {
+    expect(TOOLS).toHaveLength(36);
+    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(36);
+    expect(new Set(TOOLS.map((t) => t.href)).size).toBe(36);
   });
 
   it("has five sections, each non-empty, and every tool in one of them", () => {
@@ -21,7 +21,7 @@ describe("the tool table", () => {
     const order = TOOLS.map((t) => SECTIONS.indexOf(t.section));
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(TOOLS.filter((t) => t.section === "organize").map((t) => t.id)).toEqual([
-      "merge", "split", "organize", "rotate", "removePages", "extractPages", "crop", "resize", "nUp",
+      "merge", "split", "organize", "rotate", "removePages", "removeBlankPages", "extractPages", "crop", "resize", "nUp",
     ]);
     expect(TOOLS.filter((t) => t.section === "analyze").map((t) => t.id)).toEqual(["ocr", "compare"]);
   });
@@ -32,7 +32,7 @@ describe("the tool table", () => {
       for (const row of t.pixel) expect(row, t.id).toMatch(/^[#.]{16}$/);
       expect(t.pixel.join("").includes("#"), t.id).toBe(true);
     }
-    expect(new Set(TOOLS.map((t) => t.pixel.join(""))).size).toBe(35);
+    expect(new Set(TOOLS.map((t) => t.pixel.join(""))).size).toBe(36);
   });
 
   it("covers every page route of the app once (home, 404 and redirects aside)", () => {

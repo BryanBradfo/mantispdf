@@ -2,7 +2,7 @@ import { PIXEL_ICONS, type PixelGlyph } from "./pixelIcons";
 
 /** Tool ids name the `home` keys `<id>.title` and `<id>.desc`. */
 export type ToolId =
-  | "merge" | "split" | "organize" | "rotate" | "removePages" | "extractPages" | "crop" | "resize" | "nUp"
+  | "merge" | "split" | "organize" | "rotate" | "removePages" | "removeBlankPages" | "extractPages" | "crop" | "resize" | "nUp"
   | "pdfToWord" | "pdfToExcel" | "compress" | "pdfToImage" | "pdfToMarkdown" | "imagesToPdf" | "heicToPdf" | "wordToPdf" | "excelToPdf" | "powerpointToPdf" | "extractImages"
   | "editPdf" | "fillForm" | "sign" | "watermark" | "pageNumbers" | "headerFooter" | "bates"
   | "encrypt" | "unlock" | "redact" | "sanitize" | "removeMetadata" | "editMetadata"
@@ -29,6 +29,7 @@ const TABLE: readonly Omit<Tool, "pixel">[] = [
   { id: "organize", href: "/organize", section: "organize" },
   { id: "rotate", href: "/rotate", section: "organize" },
   { id: "removePages", href: "/remove-pages", section: "organize" },
+  { id: "removeBlankPages", href: "/remove-blank-pages", section: "organize" },
   { id: "extractPages", href: "/extract-pages", section: "organize" },
   { id: "crop", href: "/crop", section: "organize" },
   { id: "resize", href: "/resize", section: "organize" },

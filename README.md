@@ -12,7 +12,7 @@
 
 <p align="center"><b><a href="https://mantispdf.bradfo.me/">mantispdf.bradfo.me</a></b></p>
 
-**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 35 tools, from
+**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 36 tools, from
 merging and compressing to editing, filling forms, true redaction, OCR and comparing two PDFs. Every file is processed on
 your device by a Rust engine compiled to WebAssembly. Nothing is uploaded.
 
@@ -39,8 +39,8 @@ The hosted site uses Vercel's cookieless page-view analytics. Your documents are
 | Organize PDF | Compress PDF | Sign PDF | Redact PDF (true removal) | |
 | Rotate Pages | PDF to Images | Watermark PDF | Sanitize PDF | |
 | Remove Pages | PDF to Markdown (or plain text) | Page Numbers | Remove Metadata | |
-| Extract Pages | Images to PDF | Header & Footer | Edit Metadata | |
-| | HEIC to PDF (iPhone photos) | Bates Numbering | | |
+| Remove Blank Pages (scans too) | Images to PDF | Header & Footer | Edit Metadata | |
+| Extract Pages | HEIC to PDF (iPhone photos) | Bates Numbering | | |
 | | Word to PDF (.docx) | | | |
 | | Excel to PDF (.xlsx) | | | |
 | | PowerPoint to PDF (.pptx) | | | |
