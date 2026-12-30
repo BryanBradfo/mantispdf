@@ -12,7 +12,7 @@
 
 <p align="center"><b><a href="https://mantispdf.bradfo.me/">mantispdf.bradfo.me</a></b></p>
 
-**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 34 tools, from
+**MantisPDF** is a free, open-source PDF toolkit that runs entirely in your browser: 35 tools, from
 merging and compressing to editing, filling forms, true redaction, OCR and comparing two PDFs. Every file is processed on
 your device by a Rust engine compiled to WebAssembly. Nothing is uploaded.
 
@@ -42,6 +42,7 @@ The hosted site uses Vercel's cookieless page-view analytics. Your documents are
 | Extract Pages | Images to PDF | Header & Footer | Edit Metadata | |
 | | HEIC to PDF (iPhone photos) | Bates Numbering | | |
 | | Word to PDF (.docx) | | | |
+| | Excel to PDF (.xlsx) | | | |
 | | PowerPoint to PDF (.pptx) | | | |
 | | Extract Images | | | |
 | | Crop PDF | | | |
@@ -67,6 +68,9 @@ A few that go further than most online tools:
 - **Word to PDF** lays .docx documents out itself, with no Office and no server: styles, lists, tables,
   columns, headers, footnotes, equations and floating pictures, with links and headings as bookmarks. It
   lists what it had to replace or leave out.
+- **Excel to PDF** draws .xlsx sheets itself, with no Office and no server: number formats, table styles,
+  conditional formatting, charts, sparklines, print areas, repeated titles, headers and footers. Sheets
+  too wide for the page are fitted to its width, or kept at their actual size.
 - **PowerPoint to PDF** draws .pptx slides itself, with no Office and no server: themes and layouts, shapes,
   gradients, tables, charts, SmartArt, selectable text in fonts with the same widths as Calibri, Arial or
   Times, links and bookmarks. It lists what it had to replace or leave out.

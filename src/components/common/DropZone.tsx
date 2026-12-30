@@ -26,7 +26,7 @@ interface DropZoneProps {
   /** File input accept filter; defaults to PDFs. */
   accept?: string;
   /** What the prompt asks for (default PDFs); `hint` overrides the line under it ("PDF files"). */
-  kind?: "pdf" | "image" | "document" | "presentation";
+  kind?: "pdf" | "image" | "document" | "spreadsheet" | "presentation";
   hint?: string;
   /** The tool's real size limit in MB, shown in the default PDF hint ("PDF files", "up to 64 MB" as separate items). */
   maxMb?: number;
@@ -155,7 +155,7 @@ export default function DropZone({
   );
 
   const image = kind === "image";
-  const office = kind === "document" ? "Document" : kind === "presentation" ? "Presentation" : undefined;
+  const office = kind === "document" ? "Document" : kind === "spreadsheet" ? "Spreadsheet" : kind === "presentation" ? "Presentation" : undefined;
   const kindHint = t(office ? `dropHint${office}` : "dropHintPdf");
   const hintText = hint ?? (maxMb ? (
     <MetaItems>

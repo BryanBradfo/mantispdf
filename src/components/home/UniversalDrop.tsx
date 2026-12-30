@@ -5,15 +5,15 @@ import LoadingRow from "../common/LoadingRow";
 import MetaItems from "../common/MetaItems";
 import { CompactToolCell } from "./ToolCell";
 import { formatBytes, useLocale, useT } from "../../i18n";
-import { classify, classifyFiles, DOCUMENT_ACCEPT, PRESENTATION_ACCEPT, shortName, suggestTools, type Classification } from "../../lib/fileKind";
+import { classify, classifyFiles, DOCUMENT_ACCEPT, PRESENTATION_ACCEPT, SPREADSHEET_ACCEPT, shortName, suggestTools, type Classification } from "../../lib/fileKind";
 import { setHandoff } from "../../lib/handoff";
 import { IMAGE_ACCEPT } from "../../lib/heic/detect";
 import { PAGE_ICONS } from "../../lib/pixelIcons";
 import { toolById } from "../../lib/tools";
 import { fileMeta, monoLabel, noticeClass, secondaryButton } from "../../styles/ui";
 
-/** Everything the zone takes: PDFs, images, HEIC, Word documents, presentations (other files are listed as left out). */
-const ACCEPT = `.pdf,application/pdf,${IMAGE_ACCEPT},${DOCUMENT_ACCEPT},${PRESENTATION_ACCEPT}`;
+/** Everything the zone takes: PDFs, images, HEIC, Word documents, workbooks, presentations (other files are listed as left out). */
+const ACCEPT = `.pdf,application/pdf,${IMAGE_ACCEPT},${DOCUMENT_ACCEPT},${SPREADSHEET_ACCEPT},${PRESENTATION_ACCEPT}`;
 /** Names shown in the summary before "and N more". */
 const SHOWN_NAMES = 3;
 type State =

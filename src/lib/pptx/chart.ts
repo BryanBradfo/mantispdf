@@ -70,7 +70,10 @@ function points(source: El | undefined): { list: string[]; format?: string } {
 }
 const numbers = (list: string[]) => list.map((v) => (v.trim() === "" || !Number.isFinite(Number(v)) ? undefined : Number(v)));
 
-function readGroups(plot: El): Group[] {
+/** Writes a number with a format code. */
+export type NumberWriter = (v: number, code: string | undefined) => string;
+
+function readGroups(plot: El, write: NumberWriter): Group[] {
   const axes = new Map(plot.kids.filter((k) => k.name.endsWith("Ax")).map((a) => [val(a, "axId"), a]));
   return plot.kids.filter((k) => Object.prototype.hasOwnProperty.call(KINDS, k.name)).map((el) => {
     const own = el.all("axId").map((a) => axes.get(a.str("val"))).filter((a): a is El => a !== undefined);
@@ -91,7 +94,7 @@ function readGroups(plot: El): Group[] {
           el: ser,
           index: ser.at("idx")?.num("val") ?? i,
           name: points(ser.at("tx")).list[0] ?? ser.at("tx", "v")?.text ?? "",
-          categories: cat.list.map((c) => (dated && c !== "" && Number.isFinite(Number(c)) ? formatNumber(Number(c), cat.format) : c)),
+          categories: cat.list.map((c) => (dated && c !== "" && Number.isFinite(Number(c)) ? write(Number(c), cat.format) : c)),
           xs: numbers(cat.list),
           values: numbers(v.list),
           sizes: numbers(points(ser.at("bubbleSize")).list),
@@ -147,10 +150,10 @@ function along(s: Scale, v: number): number {
 const pin = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Draws a chart in `size`, from the saved values it carries. Returns false when none of it can be drawn. */
-export async function drawChart(canvas: Canvas, space: El, size: { w: number; h: number }, m: Matrix, paint: PaintContext, text: TextContext): Promise<boolean> {
+export async function drawChart(canvas: Canvas, space: El, size: { w: number; h: number }, m: Matrix, paint: PaintContext, text: TextContext, write: NumberWriter = formatNumber): Promise<boolean> {
   const chart = space.at("chart");
   const plotArea = chart?.at("plotArea");
-  const groups = plotArea ? readGroups(plotArea).filter((g) => g.series.length > 0) : [];
+  const groups = plotArea ? readGroups(plotArea, write).filter((g) => g.series.length > 0) : [];
   if (!chart || !plotArea || groups.length === 0) return false;
   const boxPaint = async (spPr: El | undefined, b: Box, fallback?: Paint) => {
     const fill = (await readFill(fillElement(spPr), paint, b)) ?? (fillElement(spPr) ? undefined : fallback);
@@ -332,8 +335,8 @@ export async function drawChart(canvas: Canvas, space: El, size: { w: number; h:
     const parts: string[] = [];
     if (show("showSerName")) parts.push(s.name);
     if (show("showCatName")) parts.push(s.categories[i] ?? "");
-    if (show("showVal")) parts.push(formatNumber(v, format ?? s.format));
-    if (show("showPercent") && percent !== undefined) parts.push(formatNumber(percent, format && format.includes("%") ? format : "0%"));
+    if (show("showVal")) parts.push(write(v, format ?? s.format));
+    if (show("showPercent") && percent !== undefined) parts.push(write(percent, format && format.includes("%") ? format : "0%"));
     if (!rich && parts.length === 0) return undefined;
     const separator = (own?.at("separator") ?? list.at("separator"))?.text ?? (parts.length > 1 && g.kind === "pie" ? "\n" : "; ");
     return { l: await label(rich ?? parts.join(separator), [own?.at("txPr"), list.at("txPr")], { size: globalSize }), pos: val(own, "dLblPos") ?? val(list, "dLblPos") };
@@ -529,7 +532,7 @@ export async function drawChart(canvas: Canvas, space: El, size: { w: number; h:
       }
       for (let i = 0; i < count; i++) await marker(s, g, ...spoke(i, pin(along(scale, s.values[i] ?? 0))));
     }
-    for (const t of ticks(scale)) put(await label(formatNumber(t, g.value?.at("numFmt")?.str("formatCode") ?? all[0].format), [g.value?.at("txPr")], { size: globalSize }), cx - 3, cy - r * along(scale, t), 1, 0.5);
+    for (const t of ticks(scale)) put(await label(write(t, g.value?.at("numFmt")?.str("formatCode") ?? all[0].format), [g.value?.at("txPr")], { size: globalSize }), cx - 3, cy - r * along(scale, t), 1, 0.5);
     return true;
   }
 
@@ -597,7 +600,7 @@ export async function drawChart(canvas: Canvas, space: El, size: { w: number; h:
     const linked = f?.bool("sourceLinked") !== false && mine?.grouping !== "percentStacked";
     const code = (linked ? mine?.series[0].format : undefined) ?? f?.str("formatCode") ?? (mine?.grouping === "percentStacked" ? "0%" : undefined);
     const out: { v: number; l: Label }[] = [];
-    for (const v of ticks(s)) out.push({ v, l: await label(formatNumber(v, code), [axis?.at("txPr")], { size: globalSize }) });
+    for (const v of ticks(s)) out.push({ v, l: await label(write(v, code), [axis?.at("txPr")], { size: globalSize }) });
     return out;
   };
   const valueLabels = await tickLabels(primary, scales.get(primary)!);

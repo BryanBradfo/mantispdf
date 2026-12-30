@@ -33,6 +33,7 @@ const search: Messages<typeof en> = {
   "kw.imagesToPdf": "jpg jpeg png photo image scan convertir",
   "kw.heicToPdf": "iphone photo heic heif",
   "kw.wordToPdf": "doc docx word document lettre rapport pages google docs writer convertir",
+  "kw.excelToPdf": "xls xlsx excel tableur classeur tableau feuille numbers google sheets calc imprimer convertir",
   "kw.powerpointToPdf": "ppt pptx powerpoint diapositives diaporama présentation keynote impress google slides convertir",
   "kw.extractImages": "images photos extraire enregistrer",
   "kw.editPdf": "modifier éditer texte ajouter image formes dessiner annoter écrire",

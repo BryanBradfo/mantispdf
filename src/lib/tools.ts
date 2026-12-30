@@ -3,7 +3,7 @@ import { PIXEL_ICONS, type PixelGlyph } from "./pixelIcons";
 /** Tool ids name the `home` keys `<id>.title` and `<id>.desc`. */
 export type ToolId =
   | "merge" | "split" | "organize" | "rotate" | "removePages" | "extractPages" | "crop" | "resize" | "nUp"
-  | "pdfToWord" | "pdfToExcel" | "compress" | "pdfToImage" | "pdfToMarkdown" | "imagesToPdf" | "heicToPdf" | "wordToPdf" | "powerpointToPdf" | "extractImages"
+  | "pdfToWord" | "pdfToExcel" | "compress" | "pdfToImage" | "pdfToMarkdown" | "imagesToPdf" | "heicToPdf" | "wordToPdf" | "excelToPdf" | "powerpointToPdf" | "extractImages"
   | "editPdf" | "fillForm" | "sign" | "watermark" | "pageNumbers" | "headerFooter" | "bates"
   | "encrypt" | "unlock" | "redact" | "sanitize" | "removeMetadata" | "editMetadata"
   | "ocr" | "compare";
@@ -42,6 +42,7 @@ const TABLE: readonly Omit<Tool, "pixel">[] = [
   { id: "imagesToPdf", href: "/images-to-pdf", section: "convert" },
   { id: "heicToPdf", href: "/heic-to-pdf", section: "convert" },
   { id: "wordToPdf", href: "/word-to-pdf", section: "convert" },
+  { id: "excelToPdf", href: "/excel-to-pdf", section: "convert" },
   { id: "powerpointToPdf", href: "/powerpoint-to-pdf", section: "convert" },
   { id: "extractImages", href: "/extract-images", section: "convert" },
 

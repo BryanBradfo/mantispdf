@@ -29,7 +29,7 @@ export function hex(value: string | undefined): Colour | undefined {
 const toLinear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const toGamma = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
-function toHsl({ r, g, b }: Colour): [number, number, number] {
+export function toHsl({ r, g, b }: Colour): [number, number, number] {
   const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
   const l = (max + min) / 2;
   const d = max - min;
@@ -39,7 +39,7 @@ function toHsl({ r, g, b }: Colour): [number, number, number] {
   return [h * 60, s, l];
 }
 
-function fromHsl(h: number, s: number, l: number, a: number): Colour {
+export function fromHsl(h: number, s: number, l: number, a: number): Colour {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const k = (((h % 360) + 360) % 360) / 60;
   const x = c * (1 - Math.abs((k % 2) - 1));

@@ -15,7 +15,7 @@ interface Match {
 /** Room the original fonts keep above and below the baseline, in em, where the stand-in's differs. */
 const LINE_BOX: Record<string, readonly [number, number]> = {
   arial: [0.921, 0.228], calibri: [0.952, 0.269], "times new roman": [0.912, 0.237], cambria: [0.95, 0.222], georgia: [0.917, 0.219], "courier new": [0.833, 0.3], consolas: [0.743, 0.257], verdana: [1.005, 0.21], tahoma: [1, 0.207],
-  "segoe ui": [1.079, 0.251], "trebuchet ms": [0.939, 0.222], "century gothic": [1.006, 0.22], garamond: [0.862, 0.263], "palatino linotype": [1.05, 0.283], "gill sans mt": [0.918, 0.231], aptos: [0.939, 0.282],
+  "segoe ui": [1.079, 0.251], "trebuchet ms": [0.939, 0.222], "century gothic": [1.006, 0.22], garamond: [0.862, 0.263], "palatino linotype": [1.05, 0.283], "gill sans mt": [0.918, 0.231], aptos: [0.939, 0.282], "aptos narrow": [0.939, 0.282],
 };
 
 const FAMILY_BOX: Record<string, string> = { Carlito: "calibri", Arimo: "arial", Tinos: "times new roman", Caladea: "cambria", Gelasio: "georgia" };
@@ -36,7 +36,7 @@ const FONTS: Record<string, Match> = {
   "courier new": exact(MONO), courier: exact(MONO), "noto sans mono": exact(MONO), consolas: near(MONO, 0.916), "lucida console": exact(MONO), menlo: exact(MONO), monaco: exact(MONO),
   "noto sans": exact("Noto Sans"), "noto serif": exact("Noto Serif"), "open sans": near("Noto Sans", 0.99), "segoe ui": near("Noto Sans", 0.94),
   "segoe ui light": near("Noto Sans", 0.92), "segoe ui semibold": near("Noto Sans", 0.96, true), "segoe ui semilight": near("Noto Sans", 0.93),
-  aptos: near(SANS, 1), "aptos display": near(SANS, 0.96), "aptos light": near(SANS, 0.97), tahoma: near("Noto Sans", 0.93), verdana: near("Noto Sans", 1.08),
+  aptos: near(SANS, 1), "aptos narrow": near(SANS, 0.88), "aptos display": near(SANS, 0.96), "aptos light": near(SANS, 0.97), tahoma: near("Noto Sans", 0.93), verdana: near("Noto Sans", 1.08),
   "lucida sans unicode": near("Noto Sans", 0.99), "lucida sans": near("Noto Sans", 0.99), "lucida grande": near("Noto Sans", 0.99), "trebuchet ms": near("Noto Sans", 0.93), corbel: near("Carlito", 1.02), candara: near("Carlito", 1.03), constantia: near("Gelasio", 0.98),
   "century gothic": near(SANS, 1.07), "gill sans mt": near("Carlito", 1.02), "gill sans": near("Carlito", 1.02), "franklin gothic book": near(SANS, 0.95), "franklin gothic medium": near(SANS, 0.97),
   "tw cen mt": near("Carlito", 0.97), roboto: near(SANS, 0.99), lato: near("Carlito", 1.07), montserrat: near("Noto Sans", 1.08), poppins: near("Noto Sans", 1.08),

@@ -7,9 +7,9 @@ import type { ToolId } from "./tools";
  * extension), which group the drop falls in, and which tools to offer, in order. Pure except
  * `classifyFiles`, which reads a few KB at the head and tail of each file (never the whole file).
  */
-export type FileKind = "pdf" | "image" | "heic" | "document" | "presentation" | "unsupported";
+export type FileKind = "pdf" | "image" | "heic" | "document" | "spreadsheet" | "presentation" | "unsupported";
 
-export type DropGroup = "onePdf" | "severalPdfs" | "images" | "documents" | "presentations" | "mixed" | "unsupported";
+export type DropGroup = "onePdf" | "severalPdfs" | "images" | "documents" | "spreadsheets" | "presentations" | "mixed" | "unsupported";
 
 /** Bytes read at each end of a PDF to find `/Encrypt` (classic trailer at the end; linearized or xref-stream dictionaries near either end). */
 export const ENCRYPT_PROBE_BYTES = 4096;
@@ -37,6 +37,11 @@ export const DOCUMENT_ACCEPT = ".docx,.docm,.dotx,.dotm,application/vnd.openxmlf
 const isDocument = (file: { name: string; type: string }) =>
   /\.(doc|dot)[xm]$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
+/** What Excel to PDF takes. */
+export const SPREADSHEET_ACCEPT = ".xlsx,.xlsm,.xltx,.xltm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const isSpreadsheet = (file: { name: string; type: string }) =>
+  /\.(xls|xlt)[xm]$/i.test(file.name) || file.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
 /** The kind of one file: its leading bytes decide; without a known signature, its MIME type or extension. */
 export function kindOf(file: { name: string; type: string }, head: Uint8Array): FileKind {
   if (hasPdfHeader(head)) return "pdf";
@@ -44,6 +49,7 @@ export function kindOf(file: { name: string; type: string }, head: Uint8Array): 
   if (sniffed === "image/heic") return "heic";
   if (sniffed) return "image";
   if (isDocument(file)) return "document";
+  if (isSpreadsheet(file)) return "spreadsheet";
   if (isPresentation(file)) return "presentation";
   // No signature we know: trust the name and type (the tool then validates for real).
   if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) return "pdf";
@@ -71,6 +77,8 @@ export interface Classification<F> {
   images: F[];
   /** Word documents. */
   documents: F[];
+  /** Excel workbooks. */
+  spreadsheets: F[];
   presentations: F[];
   unsupported: F[];
   /** At least one image and every image is HEIC. */
@@ -85,9 +93,10 @@ export function classify<F>(probed: readonly Probed<F>[]): Classification<F> {
   const images = probed.filter((p) => p.kind === "image" || p.kind === "heic");
   const unsupported = probed.filter((p) => p.kind === "unsupported").map((p) => p.file);
   const documents = probed.filter((p) => p.kind === "document").map((p) => p.file);
+  const spreadsheets = probed.filter((p) => p.kind === "spreadsheet").map((p) => p.file);
   const presentations = probed.filter((p) => p.kind === "presentation").map((p) => p.file);
   const group: DropGroup =
-    [pdfs, images, documents, presentations].filter((l) => l.length > 0).length > 1
+    [pdfs, images, documents, spreadsheets, presentations].filter((l) => l.length > 0).length > 1
       ? "mixed"
       : pdfs.length > 1
         ? "severalPdfs"
@@ -97,14 +106,17 @@ export function classify<F>(probed: readonly Probed<F>[]): Classification<F> {
             ? "images"
             : documents.length > 0
               ? "documents"
-              : presentations.length > 0
-                ? "presentations"
-                : "unsupported";
+              : spreadsheets.length > 0
+                ? "spreadsheets"
+                : presentations.length > 0
+                  ? "presentations"
+                  : "unsupported";
   return {
     group,
     pdfs: pdfs.map((p) => p.file),
     images: images.map((p) => p.file),
     documents,
+    spreadsheets,
     presentations,
     unsupported,
     allHeic: images.length > 0 && images.every((p) => p.kind === "heic"),
@@ -154,9 +166,10 @@ export function suggestTools<F>(c: Classification<F>): Suggestion<F>[] {
         ? [{ tool: "heicToPdf", files: c.images }, { tool: "imagesToPdf", files: c.images }]
         : [{ tool: "imagesToPdf", files: c.images }];
   const documents: Suggestion<F>[] = c.documents.length > 0 ? [{ tool: "wordToPdf", files: c.documents }] : [];
+  const sheets: Suggestion<F>[] = c.spreadsheets.length > 0 ? [{ tool: "excelToPdf", files: c.spreadsheets }] : [];
   const slides: Suggestion<F>[] = c.presentations.length > 0 ? [{ tool: "powerpointToPdf", files: c.presentations }] : [];
   // A mixed drop: the converters to PDF first (each with its files), then the PDF tools (with the PDFs).
-  return [...documents, ...slides, ...images, ...pdfSuggestions(c.pdfs, c.encrypted)];
+  return [...documents, ...sheets, ...slides, ...images, ...pdfSuggestions(c.pdfs, c.encrypted)];
 }
 
 /** A PDF found by its bytes but not typed as one: retyped (in memory) so the tool's `isPdfFile` check accepts it. */

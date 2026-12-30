@@ -33,6 +33,7 @@ export default {
   "kw.imagesToPdf": "jpg jpeg png photo picture scan convert",
   "kw.heicToPdf": "iphone photo heic heif",
   "kw.wordToPdf": "doc docx word document letter report pages google docs writer convert",
+  "kw.excelToPdf": "xls xlsx excel spreadsheet workbook table sheet numbers google sheets calc print convert",
   "kw.powerpointToPdf": "ppt pptx powerpoint slides presentation keynote impress google slides convert",
   "kw.extractImages": "pictures photos save images",
   "kw.editPdf": "text add image shapes draw annotate write",
